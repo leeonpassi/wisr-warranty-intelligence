@@ -1,0 +1,179 @@
+var WISRUtil = Class.create();
+WISRUtil.prototype = {
+  initialize: function() {},
+
+  _num: function(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; },
+  _r2: function(v) { return Math.round(v * 100) / 100; },
+  _claim: function(ref) { var c = new GlideRecord('u_wisr_claim'); if (c.get(ref)) return c; c = new GlideRecord('u_wisr_claim'); if (c.get('u_number', ref)) return c; return null; },
+  _months: function(fromDate, toDate) { if (!fromDate || !toDate) return 0; var a = String(fromDate).split('-'), b = String(toDate).split('-'); var m = (parseInt(b[0],10) - parseInt(a[0],10)) * 12 + (parseInt(b[1],10) - parseInt(a[1],10)); if (parseInt(b[2],10) < parseInt(a[2],10)) m -= 1; return m; },
+
+  /* ---------- Warranty Intake Agent ---------- */
+  validateClaim: function(ref) {
+    var c = this._claim(ref); if (!c) return { error: 'Claim not found: ' + ref };
+    var req = { u_dealer: 'Dealer', u_vin: 'VIN', u_component: 'Component', u_part_number: 'Part number', u_serial_number: 'Component serial number', u_failure_code: 'Failure code', u_failure_description: 'Failure description', u_repair_description: 'Repair performed', u_repair_date: 'Repair date', u_mileage: 'Mileage', u_parts_cost: 'Parts cost', u_labor_cost: 'Labor cost' };
+    var missing = [];
+    for (var f in req) { var v = c.getValue(f); if (!v || v == '0') missing.push(req[f]); }
+    var issues = [];
+    var vin = c.getValue('u_vin') || ''; if (vin && vin.length != 17) issues.push('VIN must be 17 characters (found ' + vin.length + ')');
+    var total = this._r2(this._num(c.u_parts_cost) + this._num(c.u_labor_cost));
+    c.u_total_cost = total;
+    var complete = missing.length == 0 && issues.length == 0;
+    c.u_complete = complete;
+    c.u_validation_notes = complete ? 'Validated by Warranty Intake Agent: all mandatory repair details present.' : ('Missing: ' + missing.join(', ') + (issues.length ? '. Issues: ' + issues.join('; ') : ''));
+    if (c.getValue('u_state') == 'submitted' || c.getValue('u_state') == 'incomplete') c.u_state = complete ? 'validated' : 'incomplete';
+    c.update();
+    return { claim: c.getValue('u_number'), complete: complete, missing: missing, issues: issues, total_cost: total, state: c.getValue('u_state') };
+  },
+
+  /* ---------- Failure Pattern Agent ---------- */
+  findSimilarClaims: function(ref, limit) {
+    var c = this._claim(ref); if (!c) return { error: 'Claim not found: ' + ref };
+    limit = parseInt(limit, 10) || 10;
+    var ga = new GlideAggregate('u_wisr_claim');
+    ga.addQuery('u_component', c.getValue('u_component')); ga.addQuery('u_failure_code', c.getValue('u_failure_code')); ga.addQuery('sys_id', '!=', c.getUniqueValue());
+    ga.addAggregate('COUNT'); ga.addAggregate('SUM', 'u_total_cost'); ga.groupBy('u_batch'); ga.query();
+    var byBatch = [], total = 0, cost = 0;
+    while (ga.next()) { var n = parseInt(ga.getAggregate('COUNT'), 10); var s = this._num(ga.getAggregate('SUM', 'u_total_cost')); total += n; cost += s; byBatch.push({ batch: ga.u_batch.u_batch_number + '' || '(untraced)', claims: n, cost: this._r2(s) }); }
+    var dealers = {}; var g = new GlideRecord('u_wisr_claim'); g.addQuery('u_component', c.getValue('u_component')); g.addQuery('u_failure_code', c.getValue('u_failure_code')); g.query(); while (g.next()) dealers[g.getValue('u_dealer')] = 1;
+    var sample = []; var s2 = new GlideRecord('u_wisr_claim'); s2.addQuery('u_component', c.getValue('u_component')); s2.addQuery('u_failure_code', c.getValue('u_failure_code')); s2.addQuery('sys_id', '!=', c.getUniqueValue()); s2.orderByDesc('u_repair_date'); s2.setLimit(limit); s2.query();
+    while (s2.next()) sample.push({ number: s2.getValue('u_number'), dealer: s2.getValue('u_dealer'), repair_date: s2.getValue('u_repair_date'), serial: s2.getValue('u_serial_number'), cost: this._num(s2.u_total_cost) });
+    var threshold = parseInt(gs.getProperty('wisr.pattern.threshold', '25'), 10);
+    return { claim: c.getValue('u_number'), component: c.getValue('u_component'), failure_code: c.getValue('u_failure_code'), similar_claims: total, dealers_affected: Object.keys(dealers).length, similar_cost: this._r2(cost), by_batch: byBatch, systemic: (total + 1) >= threshold, threshold: threshold, most_recent: sample };
+  },
+
+  detectPattern: function(component, failureCode) {
+    var threshold = parseInt(gs.getProperty('wisr.pattern.threshold', '25'), 10);
+    var g = new GlideRecord('u_wisr_claim'); g.addQuery('u_component', component); g.addQuery('u_failure_code', failureCode); g.orderBy('u_repair_date'); g.query();
+    var n = 0, exposure = 0, first = null, systemicDate = null, batches = {}, plants = {}, sups = {};
+    var ids = [];
+    while (g.next()) { n++; exposure += this._num(g.u_total_cost); ids.push(g.getUniqueValue()); if (!first) first = g.getValue('u_repair_date'); if (n == threshold) systemicDate = g.getValue('u_repair_date'); if (g.u_batch) batches[g.u_batch.u_batch_number + ''] = 1; if (g.u_facility) plants[g.u_facility.u_name + ''] = 1; if (g.u_supplier) sups[g.u_supplier.u_name + ''] = 1; }
+    if (n == 0) return { error: 'No claims for ' + component + ' / ' + failureCode };
+    var p = new GlideRecord('u_wisr_failure_pattern'); p.addQuery('u_component', component); p.addQuery('u_failure_code', failureCode); p.query();
+    var isNew = !p.next(); if (isNew) { p.initialize(); p.u_component = component; p.u_failure_code = failureCode; p.u_number = 'WFP-' + failureCode + '-' + new GlideDateTime().getDate().getByFormat('yyyyMMdd'); p.u_status = 'monitoring'; }
+    p.u_claim_count = n; p.u_exposure = this._r2(exposure);
+    if (first) p.u_first_detected = first + ' 09:00:00';
+    var systemic = n >= threshold;
+    if (systemic && p.getValue('u_status') == 'monitoring') { p.u_status = 'systemic'; p.u_systemic_detected = new GlideDateTime(); }
+    p.u_summary = n + ' claims for ' + component + ' failure ' + failureCode + ' across ' + Object.keys(batches).length + ' production batches (' + Object.keys(batches).join(', ') + '), ' + Object.keys(plants).length + ' facilities (' + Object.keys(plants).join(', ') + ') and ' + Object.keys(sups).length + ' suppliers (' + Object.keys(sups).join(', ') + '). Exposure $' + this._r2(exposure) + '. ' + (systemic ? 'Exceeds systemic threshold of ' + threshold + ' claims.' : 'Below systemic threshold of ' + threshold + ' claims - monitoring.');
+    var pid = isNew ? p.insert() : (p.update(), p.getUniqueValue());
+    var u = new GlideRecord('u_wisr_claim'); u.addQuery('sys_id', 'IN', ids.join(',')); u.addNullQuery('u_pattern'); u.query(); while (u.next()) { u.u_pattern = pid; u.setWorkflow(false); u.update(); }
+    return { pattern: p.getValue('u_number'), pattern_sys_id: pid, status: p.getValue('u_status'), claims: n, exposure: this._r2(exposure), systemic: systemic, batches: Object.keys(batches), facilities: Object.keys(plants), suppliers: Object.keys(sups), summary: p.getValue('u_summary') };
+  },
+
+  /* ---------- Component Traceability Agent ---------- */
+  traceComponent: function(ref) {
+    var c = this._claim(ref); var serial = c ? c.getValue('u_serial_number') : ref;
+    if (!serial) return { error: 'No serial number' };
+    var prefix = serial.split('-')[0];
+    var b = new GlideRecord('u_wisr_batch'); b.addQuery('u_serial_from', 'STARTSWITH', prefix + '-'); b.query();
+    if (!b.next()) return { serial: serial, traced: false, message: 'Serial ' + serial + ' not found in any ERP production batch.' };
+    if (c && (!c.u_batch || !c.u_supplier)) { c.u_batch = b.getUniqueValue(); c.u_supplier = b.getValue('u_supplier'); c.u_facility = b.getValue('u_facility'); c.setWorkflow(false); c.update(); }
+    var ga = new GlideAggregate('u_wisr_claim'); ga.addQuery('u_batch', b.getUniqueValue()); ga.addAggregate('COUNT'); ga.query(); var fails = ga.next() ? parseInt(ga.getAggregate('COUNT'), 10) : 0;
+    return { serial: serial, traced: true, batch: b.getValue('u_batch_number'), part_number: b.getValue('u_part_number'), production_date: b.getValue('u_production_date'), quantity_produced: parseInt(b.getValue('u_quantity'), 10), erp_reference: b.getValue('u_erp_reference'), facility: b.u_facility.u_name + '', supplier: b.u_supplier.u_name + '', supplier_sap_vendor: b.u_supplier.u_sap_vendor + '', field_failures_in_batch: fails, failure_rate_ppm: Math.round(fails / parseInt(b.getValue('u_quantity'), 10) * 1000000) };
+  },
+
+  /* ---------- Contract Intelligence Agent ---------- */
+  getSupplierContract: function(supplier, component) {
+    var s = new GlideRecord('u_wisr_supplier'); if (!s.get(supplier)) { s = new GlideRecord('u_wisr_supplier'); s.addQuery('u_name', 'CONTAINS', supplier).addOrCondition('u_code', supplier); s.query(); if (!s.next()) return { error: 'Supplier not found: ' + supplier }; }
+    var k = new GlideRecord('u_wisr_contract'); k.addQuery('u_supplier', s.getUniqueValue()); k.addQuery('u_active', true); if (component) k.addQuery('u_component', component); k.query();
+    var out = []; while (k.next()) out.push({ contract: k.getValue('u_number'), sys_id: k.getUniqueValue(), component: k.getValue('u_component'), recovery_rate_pct: this._num(k.u_recovery_rate), coverage_months: parseInt(k.getValue('u_coverage_months'), 10), covered_failure_codes: k.getValue('u_covered_failure_codes'), notice_days: parseInt(k.getValue('u_notice_days'), 10), annual_cap: this._num(k.u_recovery_cap), obligations: k.getValue('u_obligations') });
+    return { supplier: s.getValue('u_name'), sap_vendor: s.getValue('u_sap_vendor'), contracts: out };
+  },
+
+  /* ---------- Recovery Agent ---------- */
+  calculateRecovery: function(patternRef) {
+    var p = new GlideRecord('u_wisr_failure_pattern'); if (!p.get(patternRef)) { p = new GlideRecord('u_wisr_failure_pattern'); if (!p.get('u_number', patternRef)) return { error: 'Pattern not found: ' + patternRef }; }
+    var res = {}, self = this;
+    var c = new GlideRecord('u_wisr_claim'); c.addQuery('u_pattern', p.getUniqueValue()); c.query();
+    while (c.next()) {
+      var sid = c.getValue('u_supplier') || 'untraced'; if (!res[sid]) { var k = new GlideRecord('u_wisr_contract'); k.addQuery('u_supplier', sid); k.addQuery('u_active', true); k.addQuery('u_component', c.getValue('u_component')); k.query(); var has = k.next(); res[sid] = { supplier: c.u_supplier.u_name + '' || 'Untraced', contract: has ? k.getValue('u_number') : null, contract_sys_id: has ? k.getUniqueValue() : null, rate: has ? self._num(k.u_recovery_rate) : 0, coverage: has ? parseInt(k.getValue('u_coverage_months'), 10) : 0, codes: has ? (k.getValue('u_covered_failure_codes') || '') : '', cap: has ? self._num(k.u_recovery_cap) : 0, claims: 0, exposure: 0, eligible_claims: 0, eligible_cost: 0, ineligible: {} }; }
+      var r = res[sid], cost = self._num(c.u_total_cost); r.claims++; r.exposure += cost;
+      var reason = null; if (!r.contract) reason = 'No supplier contract'; else if (r.codes.indexOf(c.getValue('u_failure_code')) < 0) reason = 'Failure code not covered'; else { var m = self._months(c.u_batch.u_production_date + '', c.getValue('u_repair_date')); if (m > r.coverage) reason = 'Outside ' + r.coverage + '-month coverage from production'; }
+      var amt = reason ? 0 : self._r2(cost * r.rate / 100);
+      c.u_recovery_eligible = !reason; c.u_recoverable_amount = amt; c.setWorkflow(false); c.update();
+      if (reason) r.ineligible[reason] = (r.ineligible[reason] || 0) + 1; else { r.eligible_claims++; r.eligible_cost += cost; }
+    }
+    var out = [], tE = 0, tR = 0;
+    for (var k2 in res) { var x = res[k2]; var rec = self._r2(x.eligible_cost * x.rate / 100); var capped = x.cap && rec > x.cap; if (capped) rec = x.cap; tE += x.exposure; tR += rec; out.push({ supplier: x.supplier, supplier_sys_id: k2, contract: x.contract, contract_sys_id: x.contract_sys_id, recovery_rate_pct: x.rate, claims: x.claims, exposure: self._r2(x.exposure), eligible_claims: x.eligible_claims, eligible_cost: self._r2(x.eligible_cost), proposed_recovery: rec, capped: !!capped, ineligible_reasons: x.ineligible, basis: x.eligible_claims + ' of ' + x.claims + ' claims eligible under ' + (x.contract || 'no contract') + ': $' + self._r2(x.eligible_cost) + ' x ' + x.rate + '% = $' + rec + (capped ? ' (capped)' : '') }); }
+    p.u_potential_recovery = self._r2(tR); p.update();
+    return { pattern: p.getValue('u_number'), total_exposure: self._r2(tE), total_proposed_recovery: self._r2(tR), recovery_rate_pct: tE ? Math.round(tR / tE * 1000) / 10 : 0, by_supplier: out };
+  },
+
+  createRecoveryRequests: function(patternRef) {
+    var calc = this.calculateRecovery(patternRef); if (calc.error) return calc;
+    var p = new GlideRecord('u_wisr_failure_pattern'); p.get('u_number', calc.pattern);
+    var made = [];
+    for (var i = 0; i < calc.by_supplier.length; i++) {
+      var s = calc.by_supplier[i]; if (!s.proposed_recovery) continue;
+      var r = new GlideRecord('u_wisr_recovery'); r.addQuery('u_pattern', p.getUniqueValue()); r.addQuery('u_supplier', s.supplier_sys_id); r.query();
+      var isNew = !r.next(); if (isNew) r.initialize();
+      r.u_pattern = p.getUniqueValue(); r.u_supplier = s.supplier_sys_id; r.u_contract = s.contract_sys_id; r.u_claim_count = s.claims; r.u_eligible_claims = s.eligible_claims; r.u_exposure = s.exposure; r.u_recoverable = s.proposed_recovery; r.u_calculation = s.basis + '. Ineligible: ' + JSON.stringify(s.ineligible_reasons);
+      r.short_description = 'Supplier recovery - ' + s.supplier + ' - ' + p.getValue('u_component') + ' ' + p.getValue('u_failure_code');
+      var grp = new GlideRecord('sys_user_group'); if (grp.get('name', 'WISR Supplier Recovery')) r.assignment_group = grp.getUniqueValue();
+      if (isNew) { r.u_stage = 'pending_approval'; r.insert(); } else r.update();
+      made.push({ number: r.getValue('number'), supplier: s.supplier, proposed_recovery: s.proposed_recovery, stage: r.getValue('u_stage') });
+    }
+    p.u_status = 'in_recovery'; p.update();
+    return { pattern: calc.pattern, recovery_requests: made, total_proposed_recovery: calc.total_proposed_recovery };
+  },
+
+  /* ---------- Quality Coordination Agent ---------- */
+  initiateQualityInvestigation: function(patternRef) {
+    var p = new GlideRecord('u_wisr_failure_pattern'); if (!p.get(patternRef)) { p = new GlideRecord('u_wisr_failure_pattern'); if (!p.get('u_number', patternRef)) return { error: 'Pattern not found: ' + patternRef }; }
+    var made = [];
+    var ga = new GlideAggregate('u_wisr_claim'); ga.addQuery('u_pattern', p.getUniqueValue()); ga.addNotNullQuery('u_batch'); ga.addAggregate('COUNT'); ga.groupBy('u_batch'); ga.orderByAggregate('COUNT'); ga.query();
+    var bySup = {}; while (ga.next()) { var b = new GlideRecord('u_wisr_batch'); b.get(ga.getValue('u_batch')); var sid = b.getValue('u_supplier'); if (!bySup[sid]) bySup[sid] = { batch: b.getUniqueValue(), batchNo: b.getValue('u_batch_number'), n: 0, list: [] }; bySup[sid].n += parseInt(ga.getAggregate('COUNT'), 10); bySup[sid].list.push(b.getValue('u_batch_number') + ' (' + ga.getAggregate('COUNT') + ')'); }
+    var grp = new GlideRecord('sys_user_group'); grp.get('name', 'WISR Quality Engineering');
+    for (var sid2 in bySup) {
+      var q = new GlideRecord('u_wisr_quality_investigation'); q.addQuery('u_pattern', p.getUniqueValue()); q.addQuery('u_supplier', sid2); q.addQuery('active', true); q.query();
+      if (q.next()) { made.push({ number: q.getValue('number'), existing: true }); continue; }
+      var s = new GlideRecord('u_wisr_supplier'); s.get(sid2);
+      q.initialize(); q.u_pattern = p.getUniqueValue(); q.u_supplier = sid2; q.u_batch = bySup[sid2].batch; q.u_8d_stage = 'D1'; q.priority = 2; q.assignment_group = grp.getUniqueValue();
+      q.short_description = '8D investigation - ' + p.getValue('u_component') + ' ' + p.getValue('u_failure_code') + ' - ' + s.getValue('u_name');
+      q.description = 'Systemic failure pattern ' + p.getValue('u_number') + '. ' + bySup[sid2].n + ' field failures traced to supplier ' + s.getValue('u_name') + ' batches: ' + bySup[sid2].list.join(', ') + '.\nRequired: D1 team, D2 problem description, D3 containment within 48h (quarantine suspect batch stock, dealer inspection bulletin), D4 root cause (teardown of returned pumps), supplier 8D per quality agreement.';
+      q.u_containment = 'Proposed: quarantine remaining stock of ' + bySup[sid2].list.join(', ') + '; issue dealer technical service bulletin; request supplier containment and sorting at their cost.';
+      q.insert(); made.push({ number: q.getValue('number'), supplier: s.getValue('u_name'), suspect_batches: bySup[sid2].list });
+    }
+    return { pattern: p.getValue('u_number'), investigations: made };
+  },
+
+  /* ---------- Supplier case on approval ---------- */
+  createSupplierCase: function(recovery) {
+    var r = recovery; if (typeof r == 'string') { r = new GlideRecord('u_wisr_recovery'); if (!r.get(recovery) && !r.get('number', recovery)) return { error: 'Recovery not found' }; }
+    var sc = new GlideRecord('u_wisr_supplier_case'); sc.addQuery('u_recovery', r.getUniqueValue()); sc.query(); if (sc.next()) return { number: sc.getValue('number'), existing: true };
+    sc.initialize(); sc.u_recovery = r.getUniqueValue(); sc.u_supplier = r.getValue('u_supplier'); sc.u_contract = r.getValue('u_contract'); sc.u_amount_claimed = r.getValue('u_recoverable'); sc.u_amount_recovered = 0; sc.u_supplier_response = 'awaiting';
+    sc.short_description = 'Warranty cost recovery claim to ' + r.u_supplier.u_name + ' - ' + r.getValue('number'); sc.assignment_group = r.getValue('assignment_group');
+    sc.description = 'Approved recovery request ' + r.getValue('number') + '. Contract ' + r.u_contract.u_number + '. ' + r.getValue('u_calculation');
+    sc.insert();
+    r.u_stage = 'submitted'; r.u_submitted_on = new GlideDateTime(); r.setWorkflow(false); r.update();
+    return { number: sc.getValue('number'), amount_claimed: this._num(sc.u_amount_claimed) };
+  },
+
+  /* ---------- Executive Insights Agent ---------- */
+  executiveSummary: function() {
+    var self = this, o = {};
+    var ga = new GlideAggregate('u_wisr_claim'); ga.addAggregate('COUNT'); ga.addAggregate('SUM', 'u_total_cost'); ga.addAggregate('AVG', 'u_investigation_hours'); ga.query(); ga.next();
+    o.total_claims = parseInt(ga.getAggregate('COUNT'), 10); o.total_warranty_cost = self._r2(self._num(ga.getAggregate('SUM', 'u_total_cost'))); o.cost_per_claim = o.total_claims ? self._r2(o.total_warranty_cost / o.total_claims) : 0; o.avg_investigation_hours_all = Math.round(self._num(ga.getAggregate('AVG', 'u_investigation_hours')) * 10) / 10;
+    o.patterns = []; var p = new GlideRecord('u_wisr_failure_pattern'); p.query();
+    while (p.next()) { var d = null; if (p.u_first_detected && p.u_systemic_detected) d = Math.round((new GlideDateTime(p.getValue('u_systemic_detected')).getNumericValue() - new GlideDateTime(p.getValue('u_first_detected')).getNumericValue()) / 86400000); o.patterns.push({ pattern: p.getValue('u_number'), component: p.getValue('u_component'), failure_code: p.getValue('u_failure_code'), status: p.getValue('u_status'), claims: parseInt(p.getValue('u_claim_count'), 10), exposure: self._num(p.u_exposure), potential_recovery: self._num(p.u_potential_recovery), days_first_claim_to_systemic: d }); }
+    var gi = new GlideAggregate('u_wisr_claim'); gi.addNotNullQuery('u_pattern'); gi.addAggregate('AVG', 'u_investigation_hours'); gi.query(); o.avg_investigation_hours_pattern_claims = gi.next() ? Math.round(self._num(gi.getAggregate('AVG', 'u_investigation_hours')) * 10) / 10 : 0;
+    var exp = 0, prop = 0, rec = 0, open = 0, rq = []; var r = new GlideRecord('u_wisr_recovery'); r.query();
+    while (r.next()) { exp += self._num(r.u_exposure); prop += self._num(r.u_recoverable); rec += self._num(r.u_recovered); if (['recovered', 'rejected'].indexOf(r.getValue('u_stage')) < 0) open += self._num(r.u_recoverable) - self._num(r.u_recovered); rq.push({ number: r.getValue('number'), supplier: r.u_supplier.u_name + '', stage: r.getDisplayValue('u_stage'), proposed: self._num(r.u_recoverable), recovered: self._num(r.u_recovered) }); }
+    o.recovery = { requests: rq, exposure_in_recovery: self._r2(exp), proposed_recovery: self._r2(prop), recovered_to_date: self._r2(rec), recovery_rate_pct_of_exposure: exp ? Math.round(prop / exp * 1000) / 10 : 0, realised_rate_pct: prop ? Math.round(rec / prop * 1000) / 10 : 0, unresolved_recovery_value: self._r2(open) };
+    var risks = []; var q = new GlideRecord('u_wisr_quality_investigation'); q.addQuery('active', true); q.query(); while (q.next()) risks.push('Open quality investigation ' + q.getValue('number') + ' (' + q.getValue('u_8d_stage') + '): ' + q.getValue('short_description'));
+    var inel = new GlideAggregate('u_wisr_claim'); inel.addNotNullQuery('u_pattern'); inel.addQuery('u_recovery_eligible', false); inel.addAggregate('COUNT'); inel.addAggregate('SUM', 'u_total_cost'); inel.query(); if (inel.next() && parseInt(inel.getAggregate('COUNT'), 10) > 0) risks.push(inel.getAggregate('COUNT') + ' pattern claims ($' + self._r2(self._num(inel.getAggregate('SUM', 'u_total_cost'))) + ') not recoverable under contract terms - unrecovered cost.');
+    o.unresolved_risks = risks;
+    return o;
+  },
+
+  /* ---------- End-to-end for a newly submitted dealer claim ---------- */
+  processNewClaim: function(ref) {
+    var out = {}; out.intake = this.validateClaim(ref); out.trace = this.traceComponent(ref);
+    var c = this._claim(ref); out.similar = this.findSimilarClaims(ref, 5);
+    out.pattern = this.detectPattern(c.getValue('u_component'), c.getValue('u_failure_code'));
+    if (out.pattern.systemic) { out.quality = this.initiateQualityInvestigation(out.pattern.pattern_sys_id); out.recovery = this.createRecoveryRequests(out.pattern.pattern_sys_id); }
+    return out;
+  },
+
+  type: 'WISRUtil'
+};
