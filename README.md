@@ -92,7 +92,7 @@ These are available from the **Executive Insights Agent** and 10 `WISR - …` re
 ## Repository layout
 
 ```
-update-set/   WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.0.xml   ← import this
+update-set/   WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.1.xml   ← import this
 scripts/      02_seed_demo_data.js  03_reset_demo.js  04_verify_install.js  99_uninstall.js
 src/          readable copies of the code (script include, business rules, agent tools, agent prompts)
 docs/         INSTALL · USAGE · DEMO_SCRIPT · ARCHITECTURE · TROUBLESHOOTING
@@ -100,7 +100,7 @@ docs/         INSTALL · USAGE · DEMO_SCRIPT · ARCHITECTURE · TROUBLESHOOTING
 
 ## Quick start
 
-1. **Import and commit** `update-set/WISR_…_v1.0.0.xml` (System Update Sets → Retrieved Update Sets → *Import Update Set from XML* → Preview → Commit).
+1. **Import and commit** `update-set/WISR_…_v1.0.1.xml` (System Update Sets → Retrieved Update Sets → *Import Update Set from XML* → Preview → Commit).
 2. Run **`scripts/02_seed_demo_data.js`** in *Scripts - Background*.
 3. Run **`scripts/04_verify_install.js`**. Every line should say `PASS`.
 4. Follow **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.

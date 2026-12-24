@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-12-24)
+
+* Fix: ungrouped `GlideAggregate` totals now call `setGroup(false)`. Before this, the executive summary, the batch failure count (PPM) and the verify script could report the total of one record instead of all records.
+
 ## 1.0.0 (2026-12-24)
 
 Initial release.

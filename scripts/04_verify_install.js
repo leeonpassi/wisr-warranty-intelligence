@@ -9,7 +9,7 @@
 (function () {
     var res = [], fails = 0;
     function check(label, ok, detail) { res.push((ok ? 'PASS  ' : 'FAIL  ') + label + (detail ? '  (' + detail + ')' : '')); if (!ok) fails++; }
-    function count(t, q) { if (!GlideTableDescriptor.isValid(t)) return -1; var g = new GlideAggregate(t); if (q) g.addEncodedQuery(q); g.addAggregate('COUNT'); g.query(); return g.next() ? parseInt(g.getAggregate('COUNT'), 10) : 0; }
+    function count(t, q) { if (!GlideTableDescriptor.isValid(t)) return -1; var g = new GlideAggregate(t); if (q) g.addEncodedQuery(q); g.addAggregate('COUNT'); g.setGroup(false); g.query(); return g.next() ? parseInt(g.getAggregate('COUNT'), 10) : 0; }
 
     var tables = ['u_wisr_supplier', 'u_wisr_facility', 'u_wisr_batch', 'u_wisr_contract', 'u_wisr_failure_pattern', 'u_wisr_claim', 'u_wisr_recovery', 'u_wisr_supplier_case', 'u_wisr_quality_investigation'];
     tables.forEach(function (t) { check('table ' + t, GlideTableDescriptor.isValid(t)); });
@@ -32,7 +32,7 @@
 
     // Demo data
     var claims = count('u_wisr_claim'), rel = count('u_wisr_claim', 'u_failure_code=CP-417');
-    var s = new GlideAggregate('u_wisr_claim'); s.addQuery('u_failure_code', 'CP-417'); s.addAggregate('SUM', 'u_total_cost'); s.query();
+    var s = new GlideAggregate('u_wisr_claim'); s.addQuery('u_failure_code', 'CP-417'); s.addAggregate('SUM', 'u_total_cost'); s.setGroup(false); s.query();
     var exposure = s.next() ? Math.round(parseFloat(s.getAggregate('SUM', 'u_total_cost')) || 0) : 0;
     check('demo: 1,250 historical claims', claims >= 1250, claims + ' found');
     check('demo: 87 related CP-417 failures', rel >= 87, rel + ' found');

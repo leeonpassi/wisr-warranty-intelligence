@@ -15,8 +15,8 @@ Estimated time: **10–15 minutes**.
 
 1. Go to **System Update Sets → Retrieved Update Sets**.
 2. Under *Related Links*, click **Import Update Set from XML**.
-3. Choose `update-set/WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.0.xml` and click **Upload**.
-4. Open the retrieved set **WISR - Warranty Intelligence and Supplier Recovery v1.0.0** and click **Preview Update Set**.
+3. Choose `update-set/WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.1.xml` and click **Upload**.
+4. Open the retrieved set **WISR - Warranty Intelligence and Supplier Recovery v1.0.1** and click **Preview Update Set**.
 5. Review any preview problems:
 
    | Problem | What to do |

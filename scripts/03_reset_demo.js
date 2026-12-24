@@ -54,9 +54,9 @@
     var nc = new GlideRecord('sys_number_counter'); nc.addQuery('table', 'IN', tables); nc.query();
     while (nc.next()) { nc.number = 1000; nc.update(); }
 
-    var ga = new GlideAggregate('u_wisr_claim'); ga.addAggregate('COUNT'); ga.query(); ga.next();
+    var ga = new GlideAggregate('u_wisr_claim'); ga.addAggregate('COUNT'); ga.setGroup(false); ga.query(); ga.next();
     var gb = new GlideAggregate('u_wisr_claim'); gb.addQuery('u_failure_code', 'CP-417');
-    gb.addAggregate('COUNT'); gb.addAggregate('SUM', 'u_total_cost'); gb.query(); gb.next();
+    gb.addAggregate('COUNT'); gb.addAggregate('SUM', 'u_total_cost'); gb.setGroup(false); gb.query(); gb.next();
     out.push('claims ' + ga.getAggregate('COUNT') + ' | CP-417 ' + gb.getAggregate('COUNT') + ' / $' + gb.getAggregate('SUM', 'u_total_cost'));
     gs.info('WISR reset: ' + out.join(' | '));
 })();

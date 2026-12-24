@@ -71,7 +71,7 @@
     log.push('suppliers, facilities, batches, contracts ok');
 
     /* ---------- Claims ---------- */
-    var existing = new GlideAggregate('u_wisr_claim'); existing.addAggregate('COUNT'); existing.query();
+    var existing = new GlideAggregate('u_wisr_claim'); existing.addAggregate('COUNT'); existing.setGroup(false); existing.query();
     var have = existing.next() ? parseInt(existing.getAggregate('COUNT'), 10) : 0;
     if (have > 0 && !FORCE_RELOAD) {
         log.push('claims already present (' + have + ') - skipped. Set FORCE_RELOAD = true to reload.');
@@ -159,7 +159,7 @@
     if (!p.get('name', 'wisr.demo.seeded_on')) { p.initialize(); p.name = 'wisr.demo.seeded_on'; p.type = 'string'; p.description = 'WISR: timestamp of the demo data seed (used by the demo reset script).'; }
     p.value = new GlideDateTime().getValue(); p.setWorkflow(false); p.isNewRecord() ? p.insert() : p.update();
 
-    var chk = new GlideAggregate('u_wisr_claim'); chk.addQuery('u_failure_code', 'CP-417'); chk.addAggregate('COUNT'); chk.addAggregate('SUM', 'u_total_cost'); chk.query(); chk.next();
+    var chk = new GlideAggregate('u_wisr_claim'); chk.addQuery('u_failure_code', 'CP-417'); chk.addAggregate('COUNT'); chk.addAggregate('SUM', 'u_total_cost'); chk.setGroup(false); chk.query(); chk.next();
     log.push('claims created ' + made + ' (renumbered ' + n + '); CP-417 = ' + chk.getAggregate('COUNT') + ' claims / $' + chk.getAggregate('SUM', 'u_total_cost'));
     gs.info('WISR seed: ' + log.join(' | '));
 })();
