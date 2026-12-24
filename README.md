@@ -96,9 +96,15 @@ update-set/   WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.1.xml   ← impo
 scripts/      02_seed_demo_data.js  03_reset_demo.js  04_verify_install.js  99_uninstall.js
 src/          readable copies of the code (script include, business rules, agent tools, agent prompts)
 docs/         INSTALL · USAGE · DEMO_SCRIPT · ARCHITECTURE · TROUBLESHOOTING
+site/         human-friendly HTML: index · flow · demo (runbook) · cheatsheet · install
 ```
 
 ## Quick start
+
+> **Prefer a readable version?** Open **`site/index.html`** in a browser. You get an overview, the
+> end-to-end flow, an interactive **demo runbook** (copy buttons, progress tracking and links that open each
+> page on your instance), a printable numbers cheat sheet and the install guide. Each page is a single
+> self-contained file that works offline.
 
 1. **Import and commit** `update-set/WISR_…_v1.0.1.xml` (System Update Sets → Retrieved Update Sets → *Import Update Set from XML* → Preview → Commit).
 2. Run **`scripts/02_seed_demo_data.js`** in *Scripts - Background*.

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Warranty Intelligence &amp; Supplier Recovery</title>
+<style>
+/* WISR demo site — shared styles
+   Palette: deep "infinite" blue + wasabi green accents, neutral greys. No logos or product names. */
+:root {
+  --navy: #032D42;
+  --navy-2: #0B3F57;
+  --navy-3: #13536F;
+  --green: #62D84E;
+  --green-dark: #3FA92F;
+  --green-soft: #E8F9E5;
+  --sage: #81B5A1;
+  --sky: #E6F1F5;
+  --ink: #17242B;
+  --muted: #5B6B73;
+  --line: #DCE5E9;
+  --bg: #F5F8F9;
+  --white: #FFFFFF;
+  --amber: #F2A33A;
+  --amber-soft: #FFF4E3;
+  --red: #E0533D;
+  --radius: 14px;
+  --shadow: 0 6px 24px rgba(3, 45, 66, .08);
+  --font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.55; font-size: 16px; }
+a { color: var(--navy-3); }
+img { max-width: 100%; }
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 50; background: var(--navy); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.topbar .wrap { display: flex; align-items: center; gap: 28px; height: 62px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; color: #fff; text-decoration: none; white-space: nowrap; }
+.brand .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(98,216,78,.25); }
+.brand small { font-weight: 500; opacity: .7; margin-left: 4px; }
+.nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav a { color: #CFE0E7; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 14.5px; font-weight: 500; }
+.nav a:hover { background: var(--navy-2); color: #fff; }
+.nav a.active { background: var(--navy-2); color: #fff; box-shadow: inset 0 -3px 0 var(--green); }
+.topbar .spacer { flex: 1; }
+.topbar .print-btn { background: transparent; border: 1px solid #3B6478; color: #CFE0E7; border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+.topbar .print-btn:hover { border-color: var(--green); color: #fff; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- hero ---------- */
+.hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 55%, var(--navy-3) 100%); color: #fff; padding: 64px 0 72px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(98,216,78,.28), rgba(98,216,78,0) 70%); }
+.hero .eyebrow { display: inline-block; background: rgba(98,216,78,.16); color: var(--green); border: 1px solid rgba(98,216,78,.4); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.hero h1 { font-size: clamp(30px, 4.2vw, 48px); line-height: 1.12; margin: 18px 0 14px; max-width: 820px; }
+.hero h1 em { font-style: normal; color: var(--green); }
+.hero p.lead { font-size: 19px; color: #CFE0E7; max-width: 760px; margin: 0; }
+.hero .cta { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; font: inherit; font-size: 15px; }
+.btn-green { background: var(--green); color: var(--navy); }
+.btn-green:hover { background: #79E567; }
+.btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.btn-ghost:hover { border-color: var(--green); }
+.btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+.btn-outline:hover { border-color: var(--navy-3); }
+
+/* ---------- sections ---------- */
+section.block { padding: 56px 0; }
+section.block.alt { background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+h2.title { font-size: 28px; margin: 0 0 8px; color: var(--navy); }
+p.sub { color: var(--muted); margin: 0 0 28px; max-width: 760px; font-size: 17px; }
+h3 { color: var(--navy); }
+
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(2, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.g4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 920px) { .g3, .g4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } .nav { display: none; } }
+
+.card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); }
+.card .icon { width: 42px; height: 42px; border-radius: 12px; background: var(--sky); color: var(--navy); display: grid; place-items: center; font-size: 21px; margin-bottom: 12px; }
+a.card { text-decoration: none; color: inherit; transition: transform .15s, border-color .15s; }
+a.card:hover { transform: translateY(-3px); border-color: var(--green); }
+
+/* KPI tiles */
+.kpi { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--navy-3); }
+.kpi.good::before { background: var(--green); }
+.kpi.warn::before { background: var(--amber); }
+.kpi .v { font-size: 32px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; }
+.kpi .l { color: var(--muted); font-size: 14.5px; }
+.hero .kpi { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); box-shadow: none; }
+.hero .kpi .v { color: #fff; } .hero .kpi .l { color: #B9CFD8; }
+
+/* pills / tags */
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--sky); color: var(--navy-3); }
+.pill.green { background: var(--green-soft); color: #23731A; }
+.pill.amber { background: var(--amber-soft); color: #8A5300; }
+.pill.navy { background: var(--navy); color: #fff; }
+
+/* tables */
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 15px; }
+table.t th { background: var(--navy); color: #fff; text-align: left; padding: 11px 14px; font-weight: 600; font-size: 14px; }
+table.t td { padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+table.t tr:nth-child(even) td { background: #FAFCFD; }
+table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.t tr.total td { font-weight: 700; background: var(--green-soft) !important; }
+table.t tr.excluded td { color: #8A5300; background: var(--amber-soft) !important; }
+
+/* callouts */
+.callout { border-radius: 12px; padding: 16px 18px; border: 1px solid var(--line); background: var(--white); display: flex; gap: 12px; }
+.callout .ci { font-size: 20px; line-height: 1.2; }
+.callout.say { background: #F1F7FA; border-color: #CFE2EA; border-left: 5px solid var(--navy-3); }
+.callout.say p { margin: 0; font-size: 16.5px; color: var(--navy); font-style: italic; }
+.callout.tip { background: var(--green-soft); border-color: #BFEBB6; border-left: 5px solid var(--green-dark); }
+.callout.warn { background: var(--amber-soft); border-color: #F6D9AE; border-left: 5px solid var(--amber); }
+.callout p { margin: 0; }
+
+/* code / copy */
+.copy { position: relative; }
+pre, code { font-family: var(--mono); font-size: 13.5px; }
+pre { background: #0A2230; color: #DDEBF1; padding: 16px 18px; border-radius: 12px; overflow: auto; margin: 0; line-height: 1.5; }
+code.inline { background: var(--sky); color: var(--navy); padding: 2px 6px; border-radius: 6px; }
+.copy-btn { position: absolute; top: 8px; right: 8px; background: var(--navy-3); color: #fff; border: 0; border-radius: 7px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; font-family: var(--font); }
+.copy-btn:hover { background: var(--green); color: var(--navy); }
+.copy-btn.done { background: var(--green); color: var(--navy); }
+
+/* field table for forms (copyable values) */
+.fields { display: grid; grid-template-columns: 210px 1fr auto; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.fields > div { padding: 9px 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.fields > div:nth-child(-n+3) { border-top: 0; }
+.fields .k { color: var(--muted); background: #FAFCFD; }
+.fields .val { font-weight: 600; color: var(--navy); word-break: break-word; }
+.fields .val.hl { color: #23731A; }
+.fields .c button { background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; padding: 3px 8px; font-size: 12px; color: var(--navy-3); }
+.fields .c button:hover { border-color: var(--green); }
+@media (max-width: 620px) { .fields { grid-template-columns: 1fr auto; } .fields .k { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-bottom: 0; background: #fff; font-size: 13px; } .fields .k:first-child { border-top: 0; } .fields .val, .fields .c { border-top: 0 !important; } }
+
+/* ---------- flow diagram ---------- */
+.flow { display: grid; gap: 0; position: relative; }
+.flow-step { display: grid; grid-template-columns: 64px 1fr; gap: 18px; position: relative; padding-bottom: 26px; }
+.flow-step:last-child { padding-bottom: 0; }
+.flow-step::before { content: ""; position: absolute; left: 31px; top: 58px; bottom: 0; width: 2px; background: repeating-linear-gradient(var(--sage) 0 6px, transparent 6px 12px); }
+.flow-step:last-child::before { display: none; }
+.flow-node { width: 64px; height: 64px; border-radius: 18px; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 26px; box-shadow: 0 6px 16px rgba(3,45,66,.25); position: relative; z-index: 1; }
+.flow-step.human .flow-node { background: var(--green); color: var(--navy); }
+.flow-step.system .flow-node { background: var(--navy-3); }
+.flow-body { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); cursor: pointer; transition: border-color .15s; }
+.flow-body:hover { border-color: var(--green); }
+.flow-body .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.flow-body h3 { margin: 0; font-size: 18px; }
+.flow-body .agent { margin-left: auto; }
+.flow-body .detail { display: none; margin-top: 12px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 12px; }
+.flow-body.open .detail { display: block; }
+.flow-body .detail ul { margin: 6px 0 0 18px; padding: 0; }
+.flow-body .detail b { color: var(--ink); }
+.flow-body .chev { color: var(--muted); font-size: 13px; }
+
+/* agent cards */
+.agent-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.agent-card .head { display: flex; align-items: center; gap: 10px; }
+.agent-card .av { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--navy); color: var(--green); font-weight: 800; font-size: 15px; }
+.agent-card h3 { margin: 0; font-size: 16.5px; }
+.agent-card p { margin: 0; color: var(--muted); font-size: 15px; }
+.agent-card .prompt { margin-top: auto; background: var(--sky); border-radius: 9px; padding: 9px 12px; font-size: 14px; color: var(--navy); font-style: italic; }
+
+/* ---------- demo runbook ---------- */
+.runbook { display: grid; grid-template-columns: 270px 1fr; gap: 28px; align-items: start; padding: 32px 0 80px; }
+@media (max-width: 920px) { .runbook { grid-template-columns: 1fr; } .side { position: static !important; } }
+.side { position: sticky; top: 80px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.side h4 { margin: 4px 6px 10px; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
+.side a.step-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; text-decoration: none; color: var(--ink); font-size: 14.5px; }
+.side a.step-link:hover { background: var(--bg); }
+.side a.step-link.current { background: var(--sky); color: var(--navy); font-weight: 600; }
+.side a.step-link .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: var(--bg); color: var(--navy); border: 1px solid var(--line); flex: none; }
+.side a.step-link.done .n { background: var(--green); border-color: var(--green); color: var(--navy); }
+.side a.step-link .t { flex: 1; }
+.side a.step-link .m { color: var(--muted); font-size: 12px; }
+.progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 12px 6px 6px; border: 1px solid var(--line); }
+.progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--green-dark), var(--green)); transition: width .3s; }
+.side .ptext { font-size: 12.5px; color: var(--muted); margin: 0 6px; }
+.side .tools { display: flex; gap: 8px; margin: 14px 6px 4px; flex-wrap: wrap; }
+.side .tools button { flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; cursor: pointer; font-size: 13px; color: var(--navy); }
+.side .tools button:hover { border-color: var(--navy-3); }
+
+.act { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 24px; overflow: hidden; scroll-margin-top: 84px; }
+.act-head { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: linear-gradient(90deg, var(--navy), var(--navy-2)); color: #fff; }
+.act-head .num { width: 44px; height: 44px; border-radius: 12px; background: var(--green); color: var(--navy); display: grid; place-items: center; font-weight: 800; font-size: 18px; flex: none; }
+.act-head h2 { margin: 0; font-size: 21px; }
+.act-head .meta { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.act-head .meta .pill { background: rgba(255,255,255,.12); color: #fff; }
+.act-head label.donebox { display: flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; background: rgba(255,255,255,.1); padding: 5px 10px; border-radius: 8px; }
+.act-head label.donebox input { accent-color: var(--green); width: 16px; height: 16px; }
+.act-body { padding: 22px; display: grid; gap: 16px; }
+.act.is-done .act-head { background: linear-gradient(90deg, #1E5A3A, #2E7A4E); }
+.lbl { font-size: 12.5px; text-transform: uppercase; letter-spacing: .7px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
+.lbl.show { color: var(--navy-3); } .lbl.do { color: var(--green-dark); } .lbl.say { color: var(--navy); }
+ol.steps, ul.points { margin: 0; padding-left: 22px; }
+ol.steps li, ul.points li { margin: 5px 0; }
+.expect { display: flex; flex-wrap: wrap; gap: 8px; }
+.expect span { background: var(--green-soft); color: #23731A; border: 1px solid #BFEBB6; padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+body.hide-say .callout.say, body.hide-say .lbl.say { display: none; }
+
+/* checklist */
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li label { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.check li input { margin-top: 3px; accent-color: var(--green-dark); width: 18px; height: 18px; flex: none; }
+.check li input:checked + span { color: var(--muted); text-decoration: line-through; }
+
+/* install steps */
+.istep { display: grid; grid-template-columns: 52px 1fr; gap: 18px; margin-bottom: 22px; }
+.istep .n { width: 52px; height: 52px; border-radius: 14px; background: var(--navy); color: var(--green); display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+.istep .c { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; box-shadow: var(--shadow); display: grid; gap: 12px; }
+.istep .c h3 { margin: 0; }
+.istep .c p { margin: 0; }
+.istep .c .time { color: var(--muted); font-size: 13.5px; }
+
+/* footer */
+footer { background: var(--navy); color: #9FB9C4; padding: 26px 0; font-size: 14px; margin-top: 40px; }
+footer a { color: #CFE0E7; }
+footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; }
+
+/* bars (cheat sheet + overview) */
+.bar { display: grid; grid-template-columns: 170px 1fr 110px; gap: 12px; align-items: center; margin: 9px 0; font-size: 14.5px; }
+.bar .track { height: 18px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); display: flex; }
+.bar .fill { height: 100%; background: var(--navy-3); }
+.bar .fill.g { background: var(--green); } .bar .fill.a { background: var(--amber); }
+.bar .amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--navy); }
+.legend { display: flex; gap: 16px; font-size: 13.5px; color: var(--muted); flex-wrap: wrap; margin-top: 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- responsive fixes ---------- */
+.grid > *, .runbook > *, .istep > *, .flow-step > *, .act-body > *, .istep .c > *, .act-body > div > * { min-width: 0; }
+.copy, pre { max-width: 100%; }
+code.inline, .time, .fields .val { overflow-wrap: anywhere; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); }
+.table-scroll > table.t { min-width: 560px; }
+@media (max-width: 920px) {
+  .topbar .wrap { gap: 12px; }
+  .nav a { padding: 8px 8px; font-size: 14px; }
+}
+@media (max-width: 620px) {
+  .topbar .print-btn { display: none; }
+  .wrap { padding: 0 16px; }
+  .hero { padding: 40px 0 44px; }
+  .hero p.lead { font-size: 17px; }
+  .istep { grid-template-columns: 1fr; gap: 10px; }
+  .istep .n { width: 44px; height: 44px; font-size: 19px; }
+  .flow-step { grid-template-columns: 46px 1fr; gap: 12px; }
+  .flow-node { width: 46px; height: 46px; font-size: 20px; border-radius: 14px; }
+  .flow-step::before { left: 22px; top: 44px; }
+  .flow-body .agent { margin-left: 0; }
+  .act-head { flex-wrap: wrap; }
+  .act-head .meta { margin-left: 0; justify-content: flex-start; width: 100%; }
+  .bar { grid-template-columns: 1fr; gap: 4px; }
+  .bar .amt { text-align: left; }
+  .side { padding: 12px; }
+}
+
+/* print */
+@media print {
+  .topbar, footer, .side, .no-print, .copy-btn, .fields .c { display: none !important; }
+  body { background: #fff; font-size: 12.5px; }
+  .hero { background: var(--navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 24px 0; }
+  .runbook { grid-template-columns: 1fr; padding: 0; }
+  .act, .card, .kpi, .istep .c { box-shadow: none; break-inside: avoid; }
+  .act-head, table.t th, .flow-node, .istep .n, .act-head .num { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .flow-body .detail { display: block !important; }
+  section.block { padding: 18px 0; }
+  a { text-decoration: none; color: inherit; }
+}
+
+
+/* ---------- navigation to the instance ---------- */
+.navset { display: grid; gap: 8px; }
+.goto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--sky); border: 1px solid #CFE2EA; border-radius: 10px; padding: 9px 12px; font-size: 14.5px; }
+.goto .gp { flex: 1; min-width: 0; color: var(--navy); }
+.goto .gp .what { font-weight: 700; }
+.goto .gp .path { display: block; color: var(--muted); font-size: 13.5px; margin-top: 1px; }
+.goto .nf { font-family: var(--mono); font-size: 12.5px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: var(--navy-3); white-space: nowrap; cursor: pointer; }
+.goto .nf:hover { border-color: var(--green); }
+.goto a.go { background: var(--navy); color: #fff; text-decoration: none; border-radius: 8px; padding: 7px 13px; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
+.goto a.go:hover { background: var(--green); color: var(--navy); }
+.goto a.go.needs-url { background: #fff; color: var(--navy-3); border: 1px dashed var(--navy-3); }
+.inst-box { background: var(--green-soft); border: 1px solid #BFEBB6; border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; scroll-margin-top: 90px; }
+.inst { display: flex; gap: 10px; flex-wrap: wrap; }
+.inst input { flex: 1; min-width: 220px; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+.inst input:focus { outline: 2px solid var(--green); border-color: var(--green); }
+.inst-status { font-size: 13.5px; color: #23731A; font-weight: 600; margin: 0; }
+.inst-status.off { color: #8A5300; }
+@media print { .goto a.go, .goto .nf, .inst-box { display: none !important; } .goto { background: #fff; } }
+
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="index.html"><span class="dot"></span>Warranty Intelligence <small>&amp; Supplier Recovery</small></a>
+  <nav class="nav">
+    <a href="index.html">Overview</a>
+    <a href="flow.html">End-to-end flow</a>
+    <a href="demo.html">Demo runbook</a>
+    <a href="cheatsheet.html">Cheat sheet</a>
+    <a href="install.html">Install</a>
+  </nav>
+  <span class="spacer"></span>
+  <button class="print-btn" data-print>Print</button>
+</div></header>
+
+<section class="hero" style="padding:36px 0 40px"><div class="wrap">
+  <span class="eyebrow">Presenter cheat sheet</span>
+  <h1>Every number, <em>on one page</em>.</h1>
+  <p class="lead">Print it, or keep it on a second screen. Figures are deterministic: they're the same on every instance after a fresh seed.</p>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <h2 class="title">Before and after the live claim</h2>
+  <table class="t" style="margin-top:14px">
+    <thead><tr><th>Metric</th><th class="num">Before live claim</th><th class="num">After live claim</th></tr></thead>
+    <tbody>
+      <tr><td>CP-417 claims (HV Battery Coolant Pump)</td><td class="num">87</td><td class="num">88</td></tr>
+      <tr><td>Warranty exposure</td><td class="num">$435,000</td><td class="num">$440,000</td></tr>
+      <tr><td>Proposed supplier recovery</td><td class="num">$310,000</td><td class="num">$314,000</td></tr>
+      <tr><td>Recovery rate (proposed ÷ exposure)</td><td class="num">71.3%</td><td class="num">71.4%</td></tr>
+      <tr><td>Voltaris: eligible / claims → recovery</td><td class="num">66 / 73 → $280,000</td><td class="num">67 / 74 → $284,000</td></tr>
+      <tr><td>Kestrel: eligible / claims → recovery</td><td class="num">14 / 14 → $30,000</td><td class="num">14 / 14 → $30,000</td></tr>
+      <tr class="excluded"><td>Not recoverable (VB-2303-C, outside 36 months)</td><td class="num">7 claims · $35,000</td><td class="num">7 claims · $35,000</td></tr>
+      <tr><td>After Kestrel approved and paid: recovered / unresolved</td><td class="num">n/a</td><td class="num">$30,000 / $284,000</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="title" style="margin-top:44px">Exposure by supplier</h2>
+  <div class="card" style="margin-top:14px">
+    <div class="bar"><span>Voltaris (73 claims)</span><div class="track"><div class="fill g" style="width:64.4%"></div><div class="fill a" style="width:8%"></div><div class="fill" style="width:16.1%;opacity:.35"></div></div><span class="amt">$385,000</span></div>
+    <div class="bar"><span>Kestrel (14 claims)</span><div class="track"><div class="fill g" style="width:6.9%"></div><div class="fill" style="width:4.6%;opacity:.35"></div></div><span class="amt">$50,000</span></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Recoverable</span><span><i style="background:var(--amber)"></i>Out of coverage</span><span><i style="background:var(--navy-3);opacity:.35"></i>OEM share (not recoverable under the rate)</span></div>
+  </div>
+
+  <h2 class="title" style="margin-top:44px">Failures by production batch</h2>
+  <table class="t" style="margin-top:14px">
+    <thead><tr><th>Batch</th><th>Supplier</th><th>Plant</th><th>Produced</th><th class="num">Units</th><th class="num">Failures</th><th>SAP reference</th></tr></thead>
+    <tbody>
+      <tr><td><b>VB-2408-A</b></td><td>Voltaris</td><td>Northfield EV Assembly</td><td>12 Aug 2024</td><td class="num">4,800</td><td class="num">40 (+1 live)</td><td>PO 4500918832 / GR 5000441201</td></tr>
+      <tr><td><b>VB-2409-B</b></td><td>Voltaris</td><td>Riverside Powertrain Plant</td><td>16 Sep 2024</td><td class="num">4,200</td><td class="num">26</td><td>PO 4500921107 / GR 5000447755</td></tr>
+      <tr class="excluded"><td><b>VB-2303-C</b></td><td>Voltaris</td><td>Northfield EV Assembly</td><td>06 Mar 2023</td><td class="num">3,600</td><td class="num">7</td><td>PO 4500799410 / GR 5000312088</td></tr>
+      <tr><td><b>KT-2410-07</b></td><td>Kestrel</td><td>Lakeshore Battery Systems</td><td>21 Oct 2024</td><td class="num">3,000</td><td class="num">14</td><td>PO 4500925560 / GR 5000452913</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid g2" style="margin-top:44px">
+    <div>
+      <h2 class="title">Supplier contracts</h2>
+      <table class="t" style="margin-top:14px">
+        <thead><tr><th>Term</th><th>VOL-SQA-2023-014</th><th>KTS-SQA-2024-006</th></tr></thead>
+        <tbody>
+          <tr><td>Supplier</td><td>Voltaris Components</td><td>Kestrel Thermal Systems</td></tr>
+          <tr><td>Recovery rate</td><td>80%</td><td>60%</td></tr>
+          <tr><td>Coverage</td><td>36 months from production</td><td>30 months</td></tr>
+          <tr><td>Covered codes</td><td>CP-417, CP-418</td><td>CP-417</td></tr>
+          <tr><td>Notice period</td><td>90 days</td><td>60 days</td></tr>
+          <tr><td>Annual cap</td><td>$1,500,000</td><td>$500,000</td></tr>
+          <tr><td>8D due</td><td>10 business days</td><td>15 business days</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2 class="title">Records you'll see</h2>
+      <table class="t" style="margin-top:14px">
+        <thead><tr><th>Record</th><th>Number</th></tr></thead>
+        <tbody>
+          <tr><td>Live claim</td><td>WC-2026-01251</td></tr>
+          <tr><td>Recovery: Voltaris</td><td>WREC0001001</td></tr>
+          <tr><td>Recovery: Kestrel</td><td>WREC0001002</td></tr>
+          <tr><td>8D: Voltaris</td><td>WQI0001001</td></tr>
+          <tr><td>8D: Kestrel</td><td>WQI0001002</td></tr>
+          <tr><td>Supplier case: Kestrel</td><td>WSCS0001001</td></tr>
+          <tr><td>Systemic threshold</td><td>25 claims (<code class="inline">wisr.pattern.threshold</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="title" style="margin-top:44px">Quick links</h2>
+  <p class="sub" style="margin-bottom:14px">Each one opens on your instance. Set the instance once here or in the runbook (they share the setting).</p>
+  <div id="instance-setup" class="inst-box">
+          <p class="lbl do" style="margin:0">Your instance</p>
+          <div class="inst"><input data-inst type="text" spellcheck="false" placeholder="https://your-instance-host   (or just the instance name)"><button class="btn btn-green" type="button" data-inst-save>Save</button></div>
+          <p class="inst-status" data-inst-status></p>
+          <p style="margin:0;color:var(--muted);font-size:14px">Every <b>Open ↗</b> button opens that page on your instance in a new tab. The URL is saved in this browser only. You can also copy a <span style="font-family:var(--mono)">table.list</span> shortcut into the navigator filter.</p>
+        </div>
+  <div class="navset" style="margin-top:12px"><div class="goto"><span class="gp"><span class="what">📍 Warranty Claims</span><span class="path">All → Warranty Intelligence → Warranty Claims</span></span><span class="nf">u_wisr_claim.list</span><a class="go" data-path="u_wisr_claim_list.do?sysparm_query=ORDERBYDESCu_repair_date" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 New warranty claim</span><span class="path">All → Warranty Intelligence → Warranty Claims → New</span></span><span class="nf">u_wisr_claim.do</span><a class="go" data-path="u_wisr_claim.do?sys_id=-1" data-label="New claim ↗" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Failure Patterns</span><span class="path">All → Warranty Intelligence → Failure Patterns (or click Failure Pattern on the claim)</span></span><span class="nf">u_wisr_failure_pattern.list</span><a class="go" data-path="u_wisr_failure_pattern_list.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Production batch VB-2408-A</span><span class="path">All → Warranty Intelligence → Production Batches (ERP) → VB-2408-A</span></span><span class="nf">u_wisr_batch.list</span><a class="go" data-path="u_wisr_batch_list.do?sysparm_query=u_batch_number=VB-2408-A" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Supplier Contracts</span><span class="path">All → Warranty Intelligence → Supplier Contracts</span></span><span class="nf">u_wisr_contract.list</span><a class="go" data-path="u_wisr_contract_list.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Recovery Requests</span><span class="path">All → Warranty Intelligence → Recovery Requests</span></span><span class="nf">u_wisr_recovery.list</span><a class="go" data-path="u_wisr_recovery_list.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Pending My Approval</span><span class="path">All → Warranty Intelligence → Pending My Approval</span></span><a class="go" data-path="sysapproval_approver_list.do?sysparm_query=source_table=u_wisr_recovery^state=requested^approver=javascript:gs.getUserID()" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Supplier Cases</span><span class="path">All → Warranty Intelligence → Supplier Cases</span></span><span class="nf">u_wisr_supplier_case.list</span><a class="go" data-path="u_wisr_supplier_case_list.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Quality Investigations</span><span class="path">All → Warranty Intelligence → Quality Investigations</span></span><span class="nf">u_wisr_quality_investigation.list</span><a class="go" data-path="u_wisr_quality_investigation_list.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 AI agents (WISR)</span><span class="path">All → AI Agent Studio → Create and manage → AI agents. Search for “WISR”, open the agent, click Test.</span></span><a class="go" data-path="sn_aia_agent_list.do?sysparm_query=nameSTARTSWITHWISR" data-label="Agent list ↗" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 All WISR KPI reports</span><span class="path">All → Warranty Intelligence → KPI Reports, or All → Reports → View / Run, then search for “WISR -”</span></span><a class="go" data-path="sys_report_list.do?sysparm_query=titleSTARTSWITHWISR - " href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 Scripts - Background</span><span class="path">All → System Definition → Scripts - Background (scope: global)</span></span><a class="go" data-path="sys.scripts.do" href="#instance-setup">Open ↗</a></div><div class="goto"><span class="gp"><span class="what">📍 System log (WISR entries)</span><span class="path">All → System Logs → System Log → All. Filter Message contains “WISR”.</span></span><a class="go" data-path="syslog_list.do?sysparm_query=messageLIKEWISR^ORDERBYDESCsys_created_on" href="#instance-setup">Open ↗</a></div></div>
+
+  <h2 class="title" style="margin-top:44px">Agent prompts</h2>
+  <div class="grid g2" style="margin-top:14px">
+    <div><p class="lbl">Warranty Intake</p><pre data-copy>Validate warranty claim WC-2026-01251</pre></div>
+    <div><p class="lbl">Failure Pattern</p><pre data-copy>Are there similar failures to claim WC-2026-01251? Is this systemic?</pre></div>
+    <div><p class="lbl">Component Traceability</p><pre data-copy>Trace serial VB2408A-003117 to its production batch and supplier</pre></div>
+    <div><p class="lbl">Contract Intelligence</p><pre data-copy>What are Voltaris' warranty recovery obligations for the HV Battery Coolant Pump?</pre></div>
+    <div><p class="lbl">Recovery</p><pre data-copy>Preview the supplier recovery for the CP-417 failure pattern</pre></div>
+    <div><p class="lbl">Quality Coordination</p><pre data-copy>Open quality investigations for the CP-417 failure pattern</pre></div>
+    <div><p class="lbl">Executive Insights</p><pre data-copy>Give me the executive warranty and supplier recovery summary.</pre></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Warranty Intelligence &amp; Supplier Recovery · v1.0.1 · Demo asset. All data is fictional.</span>
+  <span><a href="demo.html">← Back to the runbook</a></span>
+</div></footer>
+<script>
+/* WISR demo site: shared behaviour (copy buttons, flow expand, runbook progress). No external dependencies. */
+(function () {
+  // Active nav link
+  var here = (location.pathname.split('/').pop() || 'index.html');
+  document.querySelectorAll('.nav a').forEach(function (a) { if (a.getAttribute('href') === here) a.classList.add('active'); });
+
+  // Wrap tables so they scroll sideways on small screens instead of widening the page
+  document.querySelectorAll('table.t').forEach(function (t) {
+    if (t.parentNode.classList.contains('table-scroll')) return;
+    var w = document.createElement('div'); w.className = 'table-scroll';
+    t.parentNode.insertBefore(w, t); w.appendChild(t);
+  });
+
+  // Print button
+  document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+
+  // Copy helpers
+  function copyText(text, btn) {
+    function ok() { if (!btn) return; var o = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(function () { btn.textContent = o; btn.classList.remove('done'); }, 1400); }
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(ok, fallback); } else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) {} document.body.removeChild(t); }
+  }
+  document.querySelectorAll('pre[data-copy]').forEach(function (pre) {
+    var wrap = document.createElement('div'); wrap.className = 'copy'; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
+    var b = document.createElement('button'); b.className = 'copy-btn'; b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', function () { copyText(pre.innerText, b); }); wrap.appendChild(b);
+  });
+  document.querySelectorAll('.fields').forEach(function (f) {
+    f.querySelectorAll('.c button').forEach(function (b) {
+      b.addEventListener('click', function () { copyText(b.parentNode.previousElementSibling.innerText.trim(), b); });
+    });
+  });
+
+  // Flow cards expand / collapse
+  document.querySelectorAll('.flow-body').forEach(function (fb) {
+    fb.addEventListener('click', function () { fb.classList.toggle('open'); var c = fb.querySelector('.chev'); if (c) c.textContent = fb.classList.contains('open') ? 'Hide details ▲' : 'Show details ▼'; });
+  });
+  var expandAll = document.querySelector('[data-expand-all]');
+  if (expandAll) expandAll.addEventListener('click', function () {
+    var open = expandAll.dataset.state !== 'open';
+    document.querySelectorAll('.flow-body').forEach(function (fb) { fb.classList.toggle('open', open); var c = fb.querySelector('.chev'); if (c) c.textContent = open ? 'Hide details ▲' : 'Show details ▼'; });
+    expandAll.dataset.state = open ? 'open' : ''; expandAll.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+
+  // Checklists remember state
+  document.querySelectorAll('.check input[type=checkbox]').forEach(function (cb, i) {
+    var key = 'wisr-check-' + here + '-' + i;
+    cb.checked = localStorage.getItem(key) === '1';
+    cb.addEventListener('change', function () { localStorage.setItem(key, cb.checked ? '1' : '0'); });
+  });
+
+  // Runbook: progress, current act highlight, hide talk track
+  var acts = Array.prototype.slice.call(document.querySelectorAll('.act'));
+  if (acts.length) {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.side a.step-link'));
+    var bar = document.querySelector('.progress > div'), ptext = document.querySelector('.ptext');
+    function refresh() {
+      var done = 0;
+      acts.forEach(function (a, i) {
+        var cb = a.querySelector('.donebox input'); var d = cb && cb.checked;
+        a.classList.toggle('is-done', !!d); if (links[i]) links[i].classList.toggle('done', !!d); if (d) done++;
+      });
+      if (bar) bar.style.width = Math.round(done / acts.length * 100) + '%';
+      if (ptext) ptext.textContent = done + ' of ' + acts.length + ' acts done';
+    }
+    acts.forEach(function (a, i) {
+      var cb = a.querySelector('.donebox input'); if (!cb) return;
+      var key = 'wisr-act-' + i; cb.checked = localStorage.getItem(key) === '1';
+      cb.addEventListener('change', function () { localStorage.setItem(key, cb.checked ? '1' : '0'); refresh(); });
+    });
+    refresh();
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { var i = acts.indexOf(e.target); links.forEach(function (l, j) { l.classList.toggle('current', j === i); }); } });
+      }, { rootMargin: '-40% 0px -55% 0px' });
+      acts.forEach(function (a) { io.observe(a); });
+    }
+    var reset = document.querySelector('[data-reset-progress]');
+    if (reset) reset.addEventListener('click', function () { acts.forEach(function (a, i) { localStorage.removeItem('wisr-act-' + i); var cb = a.querySelector('.donebox input'); if (cb) cb.checked = false; }); refresh(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    var toggleSay = document.querySelector('[data-toggle-say]');
+    if (toggleSay) toggleSay.addEventListener('click', function () { document.body.classList.toggle('hide-say'); toggleSay.textContent = document.body.classList.contains('hide-say') ? 'Show talk track' : 'Hide talk track'; });
+    // keyboard: n / p to jump between acts
+    document.addEventListener('keydown', function (e) {
+      if (/input|textarea/i.test(e.target.tagName)) return;
+      var cur = links.findIndex(function (l) { return l.classList.contains('current'); });
+      if (e.key === 'n' && cur < acts.length - 1) acts[cur + 1].scrollIntoView({ behavior: 'smooth' });
+      if (e.key === 'p' && cur > 0) acts[cur - 1].scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+})();
+
+</script>
+<script>
+(function () {
+  var KEY = 'wisr-instance';
+  function norm(v) { v = (v || '').trim().replace(/\/+$/, ''); if (!v) return ''; if (!/^https?:\/\//i.test(v)) { if (v.indexOf('.') < 0) v = v + '.service-now.com'; v = 'https://' + v; } return v.replace(/\/(now|nav_to\.do).*$/i, ''); }
+  function apply() {
+    var base = localStorage.getItem(KEY) || '';
+    document.querySelectorAll('a.go').forEach(function (a) {
+      var p = a.getAttribute('data-path');
+      if (base) { a.href = base + '/nav_to.do?uri=' + encodeURIComponent('/' + p); a.target = '_blank'; a.rel = 'noopener'; a.classList.remove('needs-url'); a.textContent = a.getAttribute('data-label') || 'Open \u2197'; a.title = 'Opens in a new tab'; }
+      else { a.href = '#instance-setup'; a.removeAttribute('target'); a.classList.add('needs-url'); a.textContent = 'Set instance first'; a.title = 'Enter your instance URL at the top of the page'; }
+    });
+    document.querySelectorAll('[data-inst-status]').forEach(function (s) {
+      s.textContent = base ? ('\u2713 Open buttons go to ' + base.replace(/^https?:\/\//, '')) : 'No instance set yet. The Open buttons stay disabled until you save one.';
+      s.classList.toggle('off', !base);
+    });
+    document.querySelectorAll('input[data-inst]').forEach(function (i) { if (document.activeElement !== i) i.value = base; });
+  }
+  document.querySelectorAll('[data-inst-save]').forEach(function (b) {
+    b.addEventListener('click', function () { var i = b.parentNode.querySelector('input[data-inst]'); var v = norm(i.value); if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); i.blur(); apply(); });
+  });
+  document.querySelectorAll('input[data-inst]').forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.parentNode.querySelector('[data-inst-save]').click(); } }); });
+  document.querySelectorAll('.goto .nf').forEach(function (n) {
+    n.title = 'Click to copy, then paste into the navigator filter';
+    n.addEventListener('click', function () { var t = n.textContent; var done = function () { n.textContent = 'Copied'; setTimeout(function () { n.textContent = t; }, 1200); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done); else { var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(x); } });
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
