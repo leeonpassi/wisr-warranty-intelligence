@@ -1,6 +1,7 @@
 # Demo script: Warranty Intelligence and Supplier Recovery
 
 > An interactive version with navigation links is in [`site/demo.html`](../site/demo.html).
+> To run the demo inside the AIUX app instead, see [AIUX_DEMO.md](AIUX_DEMO.md).
 
 **Length:** 15–20 minutes · **Audience:** Head of Warranty, Chief Quality Officer, CFO
 **Pre-req:** package installed, demo data seeded, `04_verify_install.js` all PASS.

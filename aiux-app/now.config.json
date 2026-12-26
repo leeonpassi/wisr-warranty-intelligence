@@ -1,0 +1,15 @@
+{
+  "scope": "x_snc_wisr",
+  "scopeId": "afddd8061a00489c9ad292cb97c88369",
+  "name": "Warranty Intelligence",
+  "metadataDir": "src/plugin-xmls",
+  "appOutputDir": "dist-metadata/app",
+  "packageSourceCodeOnInstance": true,
+  "staticContent": {
+    "assets": {
+      "./public/**": {
+        "publicPath": "[$config.aiux.basename]/public"
+      }
+    }
+  }
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+* **AIUX app** (`aiux-app/`): 7 pages and 5 widgets: Command Center, Demo Guide (live progress), Submit Claim (live agent steps), Warranty Claims, Failure Patterns, Supplier Recovery (in-page approval and supplier payment), Quality Investigations. Plus a navigator menu
+* `WISRUtil` is now callable from all application scopes and adds the app API: `submitDemoClaim`, `claimProgress`, `recoveryDetail`, `decideRecovery`, `recordSupplierRecovery`, `demoStatus`. The executive summary includes `stage_value` and `sys_id` per request
+* Update set renamed to v1.1.0 with the updated `WISRUtil`
+* Docs: `docs/AIUX_DEMO.md` and `site/aiux.html` (AIUX runbook with Open buttons), and AIUX links on every site page
+
 ## 1.0.2 (2026-12-24)
 
 * Added `site/`: self-contained HTML pages for the overview, end-to-end flow, interactive demo runbook, cheat sheet and install guide

@@ -92,11 +92,12 @@ These are available from the **Executive Insights Agent** and 10 `WISR - …` re
 ## Repository layout
 
 ```
-update-set/   WISR_Warranty_Intelligence_Supplier_Recovery_v1.0.1.xml   ← import this
+update-set/   WISR_Warranty_Intelligence_Supplier_Recovery_v1.1.0.xml   ← import this
 scripts/      02_seed_demo_data.js  03_reset_demo.js  04_verify_install.js  99_uninstall.js
 src/          readable copies of the code (script include, business rules, agent tools, agent prompts)
 docs/         INSTALL · USAGE · DEMO_SCRIPT · ARCHITECTURE · TROUBLESHOOTING
-site/         human-friendly HTML: index · flow · demo (runbook) · cheatsheet · install
+site/         human-friendly HTML: index · flow · demo (runbook) · aiux (AIUX app runbook) · cheatsheet · install
+aiux-app/     seven-page AIUX (Lux) app: Command Center, Demo Guide, Submit Claim, Claims, Patterns, Recovery, Quality
 ```
 
 ## Quick start
@@ -106,12 +107,18 @@ site/         human-friendly HTML: index · flow · demo (runbook) · cheatsheet
 > page on your instance), a printable numbers cheat sheet and the install guide. Each page is a single
 > self-contained file that works offline.
 
-1. **Import and commit** `update-set/WISR_…_v1.0.1.xml` (System Update Sets → Retrieved Update Sets → *Import Update Set from XML* → Preview → Commit).
+1. **Import and commit** `update-set/WISR_…_v1.1.0.xml` (System Update Sets → Retrieved Update Sets → *Import Update Set from XML* → Preview → Commit).
 2. Run **`scripts/02_seed_demo_data.js`** in *Scripts - Background*.
 3. Run **`scripts/04_verify_install.js`**. Every line should say `PASS`.
 4. Follow **[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)**.
 
 Full instructions: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+## AIUX app (optional)
+
+Run the whole demo inside one purpose-built app at `/aiux/wisr-aiux/`. Submit a claim, watch the agents work,
+approve recovery and record the cash on seven pages. See **[docs/AIUX_DEMO.md](docs/AIUX_DEMO.md)** or
+**`site/aiux.html`**.
 
 ## Requirements
 

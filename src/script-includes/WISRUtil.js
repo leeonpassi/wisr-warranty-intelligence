@@ -158,7 +158,7 @@ WISRUtil.prototype = {
     while (p.next()) { var d = null; if (p.u_first_detected && p.u_systemic_detected) d = Math.round((new GlideDateTime(p.getValue('u_systemic_detected')).getNumericValue() - new GlideDateTime(p.getValue('u_first_detected')).getNumericValue()) / 86400000); o.patterns.push({ pattern: p.getValue('u_number'), component: p.getValue('u_component'), failure_code: p.getValue('u_failure_code'), status: p.getValue('u_status'), claims: parseInt(p.getValue('u_claim_count'), 10), exposure: self._num(p.u_exposure), potential_recovery: self._num(p.u_potential_recovery), days_first_claim_to_systemic: d }); }
     var gi = new GlideAggregate('u_wisr_claim'); gi.addNotNullQuery('u_pattern'); gi.addAggregate('AVG', 'u_investigation_hours'); gi.setGroup(false); gi.query(); o.avg_investigation_hours_pattern_claims = gi.next() ? Math.round(self._num(gi.getAggregate('AVG', 'u_investigation_hours')) * 10) / 10 : 0;
     var exp = 0, prop = 0, rec = 0, open = 0, rq = []; var r = new GlideRecord('u_wisr_recovery'); r.query();
-    while (r.next()) { exp += self._num(r.u_exposure); prop += self._num(r.u_recoverable); rec += self._num(r.u_recovered); if (['recovered', 'rejected'].indexOf(r.getValue('u_stage')) < 0) open += self._num(r.u_recoverable) - self._num(r.u_recovered); rq.push({ number: r.getValue('number'), supplier: r.u_supplier.u_name + '', stage: r.getDisplayValue('u_stage'), proposed: self._num(r.u_recoverable), recovered: self._num(r.u_recovered) }); }
+    while (r.next()) { exp += self._num(r.u_exposure); prop += self._num(r.u_recoverable); rec += self._num(r.u_recovered); if (['recovered', 'rejected'].indexOf(r.getValue('u_stage')) < 0) open += self._num(r.u_recoverable) - self._num(r.u_recovered); rq.push({ number: r.getValue('number'), supplier: r.u_supplier.u_name + '', stage: r.getDisplayValue('u_stage'), stage_value: r.getValue('u_stage'), sys_id: r.getUniqueValue(), proposed: self._num(r.u_recoverable), recovered: self._num(r.u_recovered) }); }
     o.recovery = { requests: rq, exposure_in_recovery: self._r2(exp), proposed_recovery: self._r2(prop), recovered_to_date: self._r2(rec), recovery_rate_pct_of_exposure: exp ? Math.round(prop / exp * 1000) / 10 : 0, realised_rate_pct: prop ? Math.round(rec / prop * 1000) / 10 : 0, unresolved_recovery_value: self._r2(open) };
     var risks = []; var q = new GlideRecord('u_wisr_quality_investigation'); q.addQuery('active', true); q.query(); while (q.next()) risks.push('Open quality investigation ' + q.getValue('number') + ' (' + q.getValue('u_8d_stage') + '): ' + q.getValue('short_description'));
     var inel = new GlideAggregate('u_wisr_claim'); inel.addNotNullQuery('u_pattern'); inel.addQuery('u_recovery_eligible', false); inel.addAggregate('COUNT'); inel.addAggregate('SUM', 'u_total_cost'); inel.setGroup(false); inel.query(); if (inel.next() && parseInt(inel.getAggregate('COUNT'), 10) > 0) risks.push(inel.getAggregate('COUNT') + ' pattern claims ($' + self._r2(self._num(inel.getAggregate('SUM', 'u_total_cost'))) + ') not recoverable under contract terms - unrecovered cost.');
@@ -173,6 +173,59 @@ WISRUtil.prototype = {
     out.pattern = this.detectPattern(c.getValue('u_component'), c.getValue('u_failure_code'));
     if (out.pattern.systemic) { out.quality = this.initiateQualityInvestigation(out.pattern.pattern_sys_id); out.recovery = this.createRecoveryRequests(out.pattern.pattern_sys_id); }
     return out;
+  },
+
+
+  /* ---------- AIUX app API (callable from x_snc_wisr) ---------- */
+  _ok: function(o) { o.success = true; return o; },
+  _err: function(m) { return { success: false, error: String(m) }; },
+  _canApprove: function() { if (gs.hasRole('admin')) return true; var g = new GlideRecord('sys_user_group'); if (!g.get('name', 'WISR Warranty Managers')) return false; return gs.getUser().isMemberOf(g.getUniqueValue()); },
+  submitDemoClaim: function(f) {
+    f = f || {}; var c = new GlideRecord('u_wisr_claim'); c.initialize();
+    var allowed = ['u_dealer','u_vin','u_component','u_part_number','u_serial_number','u_failure_code','u_failure_description','u_repair_description','u_mileage','u_repair_date','u_parts_cost','u_labor_cost'];
+    for (var i = 0; i < allowed.length; i++) { var k = allowed[i]; if (f[k] !== undefined && f[k] !== null && String(f[k]) !== '') c.setValue(k, String(f[k]).substring(0, 1000)); }
+    if (!c.u_repair_date) c.u_repair_date = new GlideDateTime().getLocalDate().getValue();
+    c.u_state = 'submitted'; var id = c.insert(); if (!id) return this._err('Claim could not be created');
+    return this._ok({ sys_id: id, number: c.getValue('u_number') });
+  },
+  claimProgress: function(ref) {
+    var c = this._claim(ref); if (!c) return this._err('Claim not found');
+    var p = null, rec = [], qi = [];
+    if (c.u_pattern) { var pg = c.u_pattern.getRefRecord(); p = { sys_id: pg.getUniqueValue(), number: pg.getValue('u_number'), status: pg.getDisplayValue('u_status'), claims: parseInt(pg.getValue('u_claim_count'), 10) || 0, exposure: this._num(pg.u_exposure), potential_recovery: this._num(pg.u_potential_recovery) };
+      var r = new GlideRecord('u_wisr_recovery'); r.addQuery('u_pattern', pg.getUniqueValue()); r.query(); while (r.next()) rec.push({ sys_id: r.getUniqueValue(), number: r.getValue('number'), supplier: r.getDisplayValue('u_supplier'), proposed: this._num(r.u_recoverable), stage: r.getValue('u_stage') });
+      var q = new GlideRecord('u_wisr_quality_investigation'); q.addQuery('u_pattern', pg.getUniqueValue()); q.query(); while (q.next()) qi.push({ sys_id: q.getUniqueValue(), number: q.getValue('number'), supplier: q.getDisplayValue('u_supplier') }); }
+    var steps = { submitted: true, validated: c.getValue('u_state') != 'submitted', traced: !!c.getValue('u_batch'), pattern: !!p, recovery: rec.length > 0, quality: qi.length > 0 };
+    return this._ok({ claim: { sys_id: c.getUniqueValue(), number: c.getValue('u_number'), state: c.getDisplayValue('u_state'), complete: c.getValue('u_complete') == '1', notes: c.getValue('u_validation_notes'), total: this._num(c.u_total_cost), batch: c.getDisplayValue('u_batch'), supplier: c.getDisplayValue('u_supplier'), facility: c.getDisplayValue('u_facility'), eligible: c.getValue('u_recovery_eligible') == '1', recoverable: this._num(c.u_recoverable_amount) }, steps: steps, pattern: p, recovery: rec, quality: qi, done: steps.recovery && steps.quality });
+  },
+  recoveryDetail: function(ref) {
+    var r = new GlideRecord('u_wisr_recovery'); if (!r.get(ref) && !r.get('number', ref)) return this._err('Recovery request not found');
+    var appr = []; var a = new GlideRecord('sysapproval_approver'); a.addQuery('sysapproval', r.getUniqueValue()); a.query(); while (a.next()) appr.push({ sys_id: a.getUniqueValue(), approver: a.getDisplayValue('approver'), state: a.getValue('state'), mine: a.getValue('approver') == gs.getUserID() });
+    var cs = null; var sc = new GlideRecord('u_wisr_supplier_case'); sc.addQuery('u_recovery', r.getUniqueValue()); sc.query(); if (sc.next()) cs = { sys_id: sc.getUniqueValue(), number: sc.getValue('number'), claimed: this._num(sc.u_amount_claimed), recovered: this._num(sc.u_amount_recovered), response: sc.getValue('u_supplier_response'), credit_memo: sc.getValue('u_sap_credit_memo') };
+    return this._ok({ sys_id: r.getUniqueValue(), number: r.getValue('number'), supplier: r.getDisplayValue('u_supplier'), contract: r.getDisplayValue('u_contract'), pattern: r.getDisplayValue('u_pattern'), claims: parseInt(r.getValue('u_claim_count'), 10) || 0, eligible: parseInt(r.getValue('u_eligible_claims'), 10) || 0, exposure: this._num(r.u_exposure), proposed: this._num(r.u_recoverable), recovered: this._num(r.u_recovered), stage: r.getValue('u_stage'), stage_label: r.getDisplayValue('u_stage'), calculation: r.getValue('u_calculation'), approvals: appr, supplier_case: cs, can_approve: this._canApprove() });
+  },
+  decideRecovery: function(ref, decision, comment) {
+    if (decision != 'approved' && decision != 'rejected') return this._err('Decision must be approved or rejected');
+    var r = new GlideRecord('u_wisr_recovery'); if (!r.get(ref) && !r.get('number', ref)) return this._err('Recovery request not found');
+    if (r.getValue('u_stage') != 'pending_approval') return this._err('Recovery request is not pending approval');
+    if (!this._canApprove()) return this._err('Only WISR Warranty Managers can approve recovery requests');
+    var a = new GlideRecord('sysapproval_approver'); a.addQuery('sysapproval', r.getUniqueValue()); a.addQuery('state', 'requested'); a.addQuery('approver', gs.getUserID()); a.query();
+    if (!a.next()) { a = new GlideRecord('sysapproval_approver'); a.addQuery('sysapproval', r.getUniqueValue()); a.addQuery('state', 'requested'); a.query(); if (!a.next()) return this._err('No open approval found'); }
+    a.state = decision; if (comment) a.comments = String(comment).substring(0, 2000); a.update();
+    return this.recoveryDetail(r.getUniqueValue());
+  },
+  recordSupplierRecovery: function(ref, amount, response, creditMemo) {
+    var sc = new GlideRecord('u_wisr_supplier_case'); if (!sc.get(ref) && !sc.get('number', ref)) return this._err('Supplier case not found');
+    var resp = ['awaiting','accepted','partial','disputed']; if (response && resp.indexOf(response) < 0) return this._err('Invalid supplier response');
+    var amt = parseFloat(amount); if (isNaN(amt) || amt < 0) return this._err('Amount must be a positive number');
+    if (amt > this._num(sc.u_amount_claimed)) return this._err('Amount recovered cannot exceed amount claimed');
+    sc.u_amount_recovered = amt; if (response) sc.u_supplier_response = response; if (creditMemo) sc.u_sap_credit_memo = String(creditMemo).substring(0, 40); sc.update();
+    return this.recoveryDetail(sc.getValue('u_recovery'));
+  },
+  demoStatus: function() {
+    var last = new GlideRecord('u_wisr_claim'); last.addQuery('u_failure_code', 'CP-417'); last.addQuery('u_state', '!=', 'paid'); last.orderByDesc('sys_created_on'); last.setLimit(1); last.query();
+    var liveClaim = last.next() ? { sys_id: last.getUniqueValue(), number: last.getValue('u_number') } : null;
+    var cnt = function(t, q) { var g = new GlideAggregate(t); if (q) g.addEncodedQuery(q); g.addAggregate('COUNT'); g.setGroup(false); g.query(); return g.next() ? parseInt(g.getAggregate('COUNT'), 10) : 0; };
+    return this._ok({ live_claim: liveClaim, patterns: cnt('u_wisr_failure_pattern'), recovery_requests: cnt('u_wisr_recovery'), pending_approval: cnt('u_wisr_recovery', 'u_stage=pending_approval'), supplier_cases: cnt('u_wisr_supplier_case'), investigations: cnt('u_wisr_quality_investigation'), recovered: cnt('u_wisr_recovery', 'u_stage=recovered') });
   },
 
   type: 'WISRUtil'

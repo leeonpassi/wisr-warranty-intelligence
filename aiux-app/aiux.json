@@ -1,0 +1,24 @@
+{
+  "name": "Warranty Intelligence",
+  "projectId": "x-snc-wisr-wisr-aiux",
+  "basename": "wisr-aiux",
+  "srcDir": "src/lux",
+  "landing": "/home",
+  "createAnalyticsApp": true,
+  "development": {
+    "token": ""
+  },
+  "build": {
+    "exclude": [
+      "**/*.test.js",
+      "**/test/**"
+    ]
+  },
+  "experienceAcls": [
+    {
+      "decision": "allow_if",
+      "securityAttribute": "user_is_authenticated",
+      "id": "wisr-aiux-authenticated"
+    }
+  ]
+}
