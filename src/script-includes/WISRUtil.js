@@ -5,15 +5,47 @@ WISRUtil.prototype = {
   _num: function(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; },
   _r2: function(v) { return Math.round(v * 100) / 100; },
   _claim: function(ref) { var c = new GlideRecord('u_wisr_claim'); if (c.get(ref)) return c; c = new GlideRecord('u_wisr_claim'); if (c.get('u_number', ref)) return c; return null; },
-  _months: function(fromDate, toDate) { if (!fromDate || !toDate) return 0; var a = String(fromDate).split('-'), b = String(toDate).split('-'); var m = (parseInt(b[0],10) - parseInt(a[0],10)) * 12 + (parseInt(b[1],10) - parseInt(a[1],10)); if (parseInt(b[2],10) < parseInt(a[2],10)) m -= 1; return m; },
+  _validDate: function(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    var d = new Date(value + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0,10) === value;
+  },
+  _covered: function(start, repair, months) {
+    if (!this._validDate(start) || !this._validDate(repair) || repair < start ||
+        !(months > 0 && months <= 600 && months % 1 === 0)) return false;
+    var d = new Date(start + 'T00:00:00Z');
+    var day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth()+months+1,0);
+    d.setUTCDate(Math.min(day,d.getUTCDate()));
+    return repair <= d.toISOString().slice(0,10);
+  },
+
+  resolveSerial: function(serial, part, component) {
+    if (!/^[A-Z0-9]+-\d{6}$/.test(serial)) return null;
+    var g = new GlideRecord('u_wisr_batch');
+    g.addQuery('u_serial_from','STARTSWITH',serial.split('-')[0]+'-');
+    if (part) g.addQuery('u_part_number',part);
+    if (component) g.addQuery('u_component',component);
+    g.query();
+    var match = null;
+    while (g.next()) {
+      if (serial < g.getValue('u_serial_from') || serial > g.getValue('u_serial_to')) continue;
+      if (match) return null;
+      match = g.getUniqueValue();
+    }
+    return match;
+  },
 
   /* ---------- Warranty Intake Agent ---------- */
   validateClaim: function(ref) {
     var c = this._claim(ref); if (!c) return { error: 'Claim not found: ' + ref };
     var req = { u_dealer: 'Dealer', u_vin: 'VIN', u_component: 'Component', u_part_number: 'Part number', u_serial_number: 'Component serial number', u_failure_code: 'Failure code', u_failure_description: 'Failure description', u_repair_description: 'Repair performed', u_repair_date: 'Repair date', u_mileage: 'Mileage', u_parts_cost: 'Parts cost', u_labor_cost: 'Labor cost' };
     var missing = [];
-    for (var f in req) { var v = c.getValue(f); if (!v || v == '0') missing.push(req[f]); }
+    for (var f in req) { var v = c.getValue(f); if (v == null || !String(v).trim()) missing.push(req[f]); }
     var issues = [];
+    if (this._num(c.u_parts_cost)<0 || this._num(c.u_labor_cost)<0) issues.push('Negative cost');
+    if (!this._validDate(c.getValue('u_repair_date'))) issues.push('Invalid repair date');
     var vin = c.getValue('u_vin') || ''; if (vin && vin.length != 17) issues.push('VIN must be 17 characters (found ' + vin.length + ')');
     var total = this._r2(this._num(c.u_parts_cost) + this._num(c.u_labor_cost));
     c.u_total_cost = total;
@@ -46,7 +78,9 @@ WISRUtil.prototype = {
     var g = new GlideRecord('u_wisr_claim'); g.addQuery('u_component', component); g.addQuery('u_failure_code', failureCode); g.orderBy('u_repair_date'); g.query();
     var n = 0, exposure = 0, first = null, systemicDate = null, batches = {}, plants = {}, sups = {};
     var ids = [];
-    while (g.next()) { n++; exposure += this._num(g.u_total_cost); ids.push(g.getUniqueValue()); if (!first) first = g.getValue('u_repair_date'); if (n == threshold) systemicDate = g.getValue('u_repair_date'); if (g.u_batch) batches[g.u_batch.u_batch_number + ''] = 1; if (g.u_facility) plants[g.u_facility.u_name + ''] = 1; if (g.u_supplier) sups[g.u_supplier.u_name + ''] = 1; }
+    while (g.next()) {
+      if (!/^(true|1)$/.test(g.getValue('u_complete')) || g.getValue('u_state') == 'rejected') continue;
+      n++; exposure += this._num(g.u_total_cost); ids.push(g.getUniqueValue()); if (!first) first = g.getValue('u_repair_date'); if (n == threshold) systemicDate = g.getValue('u_repair_date'); if (g.u_batch) batches[g.u_batch.u_batch_number + ''] = 1; if (g.u_facility) plants[g.u_facility.u_name + ''] = 1; if (g.u_supplier) sups[g.u_supplier.u_name + ''] = 1; }
     if (n == 0) return { error: 'No claims for ' + component + ' / ' + failureCode };
     var p = new GlideRecord('u_wisr_failure_pattern'); p.addQuery('u_component', component); p.addQuery('u_failure_code', failureCode); p.query();
     var isNew = !p.next(); if (isNew) { p.initialize(); p.u_component = component; p.u_failure_code = failureCode; p.u_number = 'WFP-' + failureCode + '-' + new GlideDateTime().getDate().getByFormat('yyyyMMdd'); p.u_status = 'monitoring'; }
@@ -64,10 +98,15 @@ WISRUtil.prototype = {
   traceComponent: function(ref) {
     var c = this._claim(ref); var serial = c ? c.getValue('u_serial_number') : ref;
     if (!serial) return { error: 'No serial number' };
-    var prefix = serial.split('-')[0];
-    var b = new GlideRecord('u_wisr_batch'); b.addQuery('u_serial_from', 'STARTSWITH', prefix + '-'); b.query();
-    if (!b.next()) return { serial: serial, traced: false, message: 'Serial ' + serial + ' not found in any ERP production batch.' };
-    if (c && (!c.u_batch || !c.u_supplier)) { c.u_batch = b.getUniqueValue(); c.u_supplier = b.getValue('u_supplier'); c.u_facility = b.getValue('u_facility'); c.setWorkflow(false); c.update(); }
+    var id = this.resolveSerial(serial,c && c.getValue('u_part_number'),c && c.getValue('u_component'));
+    var b = new GlideRecord('u_wisr_batch');
+    if (!id || !b.get(id) || (c && ((c.getValue('u_batch') && c.getValue('u_batch')!=id) ||
+        (c.getValue('u_supplier') && c.getValue('u_supplier')!=b.getValue('u_supplier')))))
+      return {serial:serial,traced:false,message:'Missing, ambiguous or conflicting batch'};
+    if (c && (!c.getValue('u_batch') || !c.getValue('u_supplier'))) {
+      c.u_batch=id; c.u_supplier=b.getValue('u_supplier'); c.u_facility=b.getValue('u_facility');
+      c.setWorkflow(false); c.update();
+    }
     var ga = new GlideAggregate('u_wisr_claim'); ga.addQuery('u_batch', b.getUniqueValue()); ga.addAggregate('COUNT'); ga.setGroup(false); ga.query(); var fails = ga.next() ? parseInt(ga.getAggregate('COUNT'), 10) : 0;
     return { serial: serial, traced: true, batch: b.getValue('u_batch_number'), part_number: b.getValue('u_part_number'), production_date: b.getValue('u_production_date'), quantity_produced: parseInt(b.getValue('u_quantity'), 10), erp_reference: b.getValue('u_erp_reference'), facility: b.u_facility.u_name + '', supplier: b.u_supplier.u_name + '', supplier_sap_vendor: b.u_supplier.u_sap_vendor + '', field_failures_in_batch: fails, failure_rate_ppm: Math.round(fails / parseInt(b.getValue('u_quantity'), 10) * 1000000) };
   },
@@ -86,16 +125,48 @@ WISRUtil.prototype = {
     var res = {}, self = this, lines = [];
     var c = new GlideRecord('u_wisr_claim'); c.addQuery('u_pattern', p.getUniqueValue()); c.orderBy('u_number'); c.query();
     while (c.next()) {
-      var sid = c.getValue('u_supplier') || 'untraced'; if (!res[sid]) { var k = new GlideRecord('u_wisr_contract'); k.addQuery('u_supplier', sid); k.addQuery('u_active', true); k.addQuery('u_component', c.getValue('u_component')); k.query(); var has = k.next(); res[sid] = { supplier: c.u_supplier.u_name + '' || 'Untraced', contract: has ? k.getValue('u_number') : null, contract_sys_id: has ? k.getUniqueValue() : null, rate: has ? self._num(k.u_recovery_rate) : 0, coverage: has ? parseInt(k.getValue('u_coverage_months'), 10) : 0, codes: has ? (k.getValue('u_covered_failure_codes') || '') : '', cap: has ? self._num(k.u_recovery_cap) : 0, claims: 0, exposure: 0, eligible_claims: 0, eligible_cost: 0, ineligible: {} }; }
+      var sid = c.getValue('u_supplier') || 'untraced'; if (!res[sid]) { var k = new GlideRecord('u_wisr_contract'); k.addQuery('u_supplier', sid); k.addQuery('u_active', true); k.addQuery('u_component', c.getValue('u_component')); k.query(); var has = k.next(); res[sid] = { supplier: c.u_supplier.u_name + '' || 'Untraced', contract: has ? k.getValue('u_number') : null, contract_sys_id: has ? k.getUniqueValue() : null, rate: has ? self._num(k.u_recovery_rate) : 0, coverage: has ? parseInt(k.getValue('u_coverage_months'), 10) : 0, codes: has ? (k.getValue('u_covered_failure_codes') || '') : '', cap: has ? self._num(k.u_recovery_cap) : 0, claims: 0, exposure: 0, eligible_claims: 0, eligible_cost: 0, ineligible: {}, effective:k.getValue('u_effective_date'),
+          revision:k.getValue('sys_mod_count'), allocations:[] };
+        if (has && k.next()) return {error:'Ambiguous active contract'};
+      }
       var r = res[sid], cost = self._num(c.u_total_cost); r.claims++; r.exposure += cost;
-      var reason = null; if (!r.contract) reason = 'No supplier contract'; else if (r.codes.indexOf(c.getValue('u_failure_code')) < 0) reason = 'Failure code not covered'; else { var m = self._months(c.u_batch.u_production_date + '', c.getValue('u_repair_date')); if (m > r.coverage) reason = 'Outside ' + r.coverage + '-month coverage from production'; }
-      var amt = reason ? 0 : self._r2(cost * r.rate / 100);
-      lines.push({id:c.getUniqueValue(), revision:c.getValue('sys_mod_count'), supplier:sid,
-          amount:amt, reason:reason, cost:cost, contract:r.contract_sys_id});
+      var reason = null;
+      if (!/^(true|1)$/.test(c.getValue('u_complete')) || c.getValue('u_state') == 'rejected') reason='Incomplete or rejected';
+      else if (!c.getValue('u_batch') || c.getValue('u_batch') !== this.resolveSerial(c.getValue('u_serial_number'),c.getValue('u_part_number'),c.getValue('u_component')) ||
+          String(c.u_batch.u_supplier) !== sid) reason='Batch conflict';
+      else if (!r.contract || !this._validDate(r.effective) || r.effective > c.getValue('u_repair_date')) reason='No applicable contract';
+      else if (r.codes.split(/\s*,\s*/).indexOf(c.getValue('u_failure_code')) < 0) reason='Failure code not covered';
+      else if (!this._covered(String(c.u_batch.u_production_date),c.getValue('u_repair_date'),r.coverage)) reason='Outside coverage or invalid dates';
+      if (!(cost >= 0 && cost <= 100000000 && r.rate >= 0 && r.rate <= 100 && r.cap >= 0)) return {error:'Invalid financial terms'};
+      var cents = reason ? 0 : Math.round(cost*100);
+      var line = {id:c.getUniqueValue(), revision:c.getValue('sys_mod_count'), supplier:sid,
+          amount:cents/100, reason:reason, cost:cost, contract:r.contract_sys_id, terms:r.revision};
+      lines.push(line);
+      if (cents) r.allocations.push({line:line,cents:cents});
       if (reason) r.ineligible[reason] = (r.ineligible[reason] || 0) + 1; else { r.eligible_claims++; r.eligible_cost += cost; }
     }
     var out = [], tE = 0, tR = 0;
-    for (var k2 in res) { var x = res[k2]; var rec = self._r2(x.eligible_cost * x.rate / 100); var capped = x.cap && rec > x.cap; if (capped) rec = x.cap; tE += x.exposure; tR += rec; out.push({ supplier: x.supplier, supplier_sys_id: k2, contract: x.contract, contract_sys_id: x.contract_sys_id, recovery_rate_pct: x.rate, claims: x.claims, exposure: self._r2(x.exposure), eligible_claims: x.eligible_claims, eligible_cost: self._r2(x.eligible_cost), proposed_recovery: rec, capped: !!capped, ineligible_reasons: x.ineligible, basis: x.eligible_claims + ' of ' + x.claims + ' claims eligible under ' + (x.contract || 'no contract') + ': $' + self._r2(x.eligible_cost) + ' x ' + x.rate + '% = $' + rec + (capped ? ' (capped)' : '') }); }
+    for (var k2 in res) {
+      var x=res[k2], total=0;
+      x.allocations.forEach(function(a){total+=a.cents;});
+      var numerator=total*Math.round(x.rate*100);
+      if (numerator>9007199254735991) return {error:'Total outside exact integer range'};
+      var gross=Math.floor((numerator+5000)/10000);
+      var limit=x.cap ? Math.min(gross,Math.round(x.cap*100)) : gross;
+      var capped=limit<gross, rec=limit/100;
+      if (total) {
+        var remaining=limit;
+        for (var j=0;j<x.allocations.length;j++) {
+          var item=x.allocations[j], product=item.cents*limit;
+          if (product>9007199254740991) return {error:'Allocation outside exact integer range'};
+          item.share=Math.floor(product/total);
+          item.remainder=product%total;
+          remaining-=item.share;
+        }
+        x.allocations.sort(function(a,b){return b.remainder-a.remainder || (a.line.id<b.line.id?-1:1);});
+        x.allocations.forEach(function(a,index){a.line.amount=(a.share+(index<remaining?1:0))/100;});
+      }
+      tE += x.exposure; tR += rec; out.push({ supplier: x.supplier, supplier_sys_id: k2, contract: x.contract, contract_sys_id: x.contract_sys_id, recovery_rate_pct: x.rate, claims: x.claims, exposure: self._r2(x.exposure), eligible_claims: x.eligible_claims, eligible_cost: self._r2(x.eligible_cost), proposed_recovery: rec, capped: !!capped, ineligible_reasons: x.ineligible, basis: x.eligible_claims + ' of ' + x.claims + ' claims eligible under ' + (x.contract || 'no contract') + ': $' + self._r2(x.eligible_cost) + ' x ' + x.rate + '% = $' + rec + (capped ? ' (capped)' : '') }); }
 
     return { lines:lines, pattern_id:p.getUniqueValue(), pattern: p.getValue('u_number'), total_exposure: self._r2(tE), total_proposed_recovery: self._r2(tR), recovery_rate_pct: tE ? Math.round(tR / tE * 1000) / 10 : 0, by_supplier: out };
   },
@@ -203,7 +274,10 @@ WISRUtil.prototype = {
 
   /* ---------- End-to-end for a newly submitted dealer claim ---------- */
   processNewClaim: function(ref) {
-    var out = {}; out.intake = this.validateClaim(ref); out.trace = this.traceComponent(ref);
+    var out = {}; out.intake = this.validateClaim(ref);
+    if (!out.intake.complete) return out;
+    out.trace = this.traceComponent(ref);
+    if (!out.trace.traced) return out;
     var c = this._claim(ref); out.similar = this.findSimilarClaims(ref, 5);
     out.pattern = this.detectPattern(c.getValue('u_component'), c.getValue('u_failure_code'));
     if (out.pattern.systemic) { out.quality = this.initiateQualityInvestigation(out.pattern.pattern_sys_id); out.recovery = this.calculateRecovery(out.pattern.pattern_sys_id); }

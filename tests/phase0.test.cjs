@@ -42,7 +42,7 @@ test('two fresh runs reproduce seed, added repair, exclusions and stable recalcu
       u_number:'WC-2026-01251',u_component:source.u_component,u_part_number:source.u_part_number,
       u_serial_number:'VB2408A-003117',u_batch:source.u_batch,u_supplier:source.u_supplier,
       u_facility:source.u_facility,u_failure_code:'CP-417',u_repair_date:'2026-12-27',
-      u_parts_cost:4000,u_labor_cost:1000,u_state:'validated'
+      u_complete:true,u_parts_cost:4000,u_labor_cost:1000,u_state:'validated'
     });
     f.run('src/business-rules/WISR_Calculate_claim_total.js',{current:new Proxy(claim,{
       get:(obj,k)=>k==='u_number'||k==='u_state'?{nil:()=>false}:obj[k]
@@ -115,20 +115,25 @@ test('tool requires explicit false and preview leaves domain data unchanged',()=
   assert.equal(f.util.createRecoveryRequests(p.pattern_sys_id).success,false);
 });
 
-test('known risk: missing and reversed production dates produce nonpositive months',()=>{
+test('invalid dates fail closed and coverage includes the last calendar day',()=>{
   const {util}=fixture();
-  assert.equal(util._months('', '2026-03-04'),0);
-  assert.equal(util._months('2026-04-04','2026-03-04'),-1);
+  assert.equal(util._covered('', '2026-03-04',36),false);
+  assert.equal(util._covered('2026-04-04','2026-03-04',36),false);
+  assert.equal(util._covered('2024-02-29','2025-02-28',12),true);
+  assert.equal(util._covered('2024-02-29','2025-03-01',12),false);
 });
 
-test('known risk: incomplete untraced claim reaches recovery on a systemic result',()=>{
+test('incomplete and untraced claims stop before calculation',()=>{
   const {util}=fixture();
   const calls=[];
   for (const name of ['validateClaim','traceComponent','findSimilarClaims','detectPattern','initiateQualityInvestigation','calculateRecovery','createRecoveryRequests'])
     util[name]=()=>{calls.push(name);return {complete:false,traced:false,systemic:true,pattern_sys_id:'fixture'}};
   util._claim=()=>({getValue:()=> 'fixture'});
   util.processNewClaim('fixture');
-  assert.ok(calls.includes('calculateRecovery'));
+  assert.deepEqual(calls,['validateClaim']);
+  util.validateClaim=()=>({complete:true});
+  util.processNewClaim('fixture');
+  assert.deepEqual(calls,['validateClaim','traceComponent']);
   assert.ok(!calls.includes('createRecoveryRequests'));
 });
 

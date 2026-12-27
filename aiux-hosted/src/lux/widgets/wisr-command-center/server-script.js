@@ -75,13 +75,10 @@ export default function server(data, _options, input) {
       var serial = String(input.serial || '');
       if (!/^[A-Z0-9]+-[0-9]{6}$/.test(serial)) return fail(gs.getMessage('Invalid serial'));
       var source = new GlideRecordSecure('u_wisr_batch');
-      source.addQuery('u_serial_from', 'STARTSWITH', serial.split('-')[0] + '-');
-      source.query();
-      while (source.next()) {
-        if (serial >= source.getValue('u_serial_from') && serial <= source.getValue('u_serial_to')) {
-          data.result = {serial: serial, batch: source.getValue('u_batch_number'), supplier: source.getDisplayValue('u_supplier'), plant: source.getDisplayValue('u_facility'), part: source.getValue('u_part_number')};
-          return;
-        }
+      var resolved = u.resolveSerial(serial);
+      if (resolved && source.get(resolved)) {
+        data.result = {serial: serial, batch: source.getValue('u_batch_number'), supplier: source.getDisplayValue('u_supplier'), plant: source.getDisplayValue('u_facility'), part: source.getValue('u_part_number')};
+        return;
       }
       fail(gs.getMessage('No matching batch'));
     } else if (action === 'submitScenario' || action === 'submitClaim') {

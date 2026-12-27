@@ -56,6 +56,7 @@ function fixture() {
     addQuery(k,op,v) {
       if (arguments.length===2) return this.addQuery(k,'=',op);
       if (op==='=') this.filters.push(r=>String(r[k])===String(v));
+      else if (op==='STARTSWITH') this.filters.push(r=>String(r[k]).startsWith(v));
       else if (op==='IN') {
         const values = new Set(v.split(','));
         this.filters.push(r=>values.has(r[k]));
