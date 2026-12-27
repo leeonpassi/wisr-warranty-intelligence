@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const refs = {u_supplier:'u_wisr_supplier',u_batch:'u_wisr_batch',u_facility:'u_wisr_facility'};
+const refs = {u_contract:'u_wisr_contract',u_supplier:'u_wisr_supplier',u_batch:'u_wisr_batch',u_facility:'u_wisr_facility'};
 
 function fixture() {
   const db = {};
@@ -17,7 +17,7 @@ function fixture() {
       this.row = {};
       return new Proxy(this, {
         set(t,k,v) {
-          if (k.startsWith('u_') || ['group','user','name','type','value','description','state','active'].includes(k))
+          if (k.startsWith('u_') || ['group','user','name','type','value','state','active','description','approval','sysapproval','approver','source_table','document_id','comments','work_notes'].includes(k))
             t.row[k] = v;
           else t[k] = v;
           return true;
@@ -95,7 +95,7 @@ function fixture() {
     GlideRecord:Record, GlideAggregate:Aggregate, GlideDateTime:Clock,
     gs:{generateGUID:()=>require('node:crypto').randomUUID(),
       getSession:()=>({putClientData:(k,v)=>session.set(k,v),getClientData:k=>session.get(k)}),
-      getUser:()=>({isMemberOf:()=>false}),getUserID:()=> 'fixture',info:m=>messages.push(m),getProperty:(_,fallback)=>fallback},
+      getUser:()=>({isMemberOf:()=>false}),getUserID:()=> 'fixture',getUserName:()=> 'fixture',warn:m=>messages.push(m),info:m=>messages.push(m),getProperty:(_,fallback)=>fallback},
     Class:{create:()=>function(){}}
   };
   const run = (file,extra={})=>vm.runInNewContext(read(file),{...env,...extra},{filename:file,timeout:5000});

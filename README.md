@@ -1,5 +1,9 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
+**1.3 implementation candidate** · [Phase-by-phase changes, gates and rehearsal](docs/IMPLEMENTATION.md) · [Scale replay](docs/SCALE.md) · [Model evaluation](docs/MODEL.md)
+
+Run `scripts/verify-candidate.sh` locally. The existing installation instructions below describe the prior 1.2 demonstration. The candidate requires separate analyst and manager identities and an isolated installation.
+
 [Phase 0 baseline, regression tests and release gates](docs/PHASE-0.md)
 
 > **Live Otto edition 1.2** — [Install and rehearse the hosted experience](docs/HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
