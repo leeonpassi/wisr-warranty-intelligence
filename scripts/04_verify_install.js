@@ -2,9 +2,8 @@
  * WISR - Warranty Intelligence and Supplier Recovery
  * 04_verify_install.js  —  run in Scripts - Background (global scope)
  *
- * Read-only health check. Prints PASS / FAIL for every component of the package,
- * then runs the recovery calculation in PREVIEW mode (nothing is written except
- * a temporary failure pattern, which is removed again).
+ * Read-only inventory of the seeded or completed guided scenario.
+ * Run engine regression tests offline using tests/phase0.test.cjs.
  */
 (function () {
     var res = [], fails = 0;
@@ -17,7 +16,7 @@
     var si = new GlideRecord('sys_script_include'); check('script include WISRUtil', si.get('api_name', 'global.WISRUtil') && si.active == true);
     check('business rules (6)', count('sys_script', 'nameSTARTSWITHWISR - ^active=true') == 6, count('sys_script', 'nameSTARTSWITHWISR - ^active=true') + ' found');
     check('number prefixes WREC/WSCS/WQI', count('sys_number', 'prefixINWREC,WSCS,WQI') == 3);
-    check('property wisr.pattern.threshold', gs.getProperty('wisr.pattern.threshold', '') !== '', gs.getProperty('wisr.pattern.threshold', ''));
+    check('property wisr.pattern.threshold', String(gs.getProperty('wisr.pattern.threshold', '')) === '25', gs.getProperty('wisr.pattern.threshold', ''));
     var aia = GlideTableDescriptor.isValid('sn_aia_agent');
     check('AI Agent Studio available', aia);
     if (aia) {
@@ -30,29 +29,32 @@
     var mem = count('sys_user_grmember', 'group.name=WISR Warranty Managers');
     check('warranty managers have members', mem > 0, mem + ' members');
 
-    // Demo data
-    var claims = count('u_wisr_claim'), rel = count('u_wisr_claim', 'u_failure_code=CP-417');
-    var s = new GlideAggregate('u_wisr_claim'); s.addQuery('u_failure_code', 'CP-417'); s.addAggregate('SUM', 'u_total_cost'); s.setGroup(false); s.query();
-    var exposure = s.next() ? Math.round(parseFloat(s.getAggregate('SUM', 'u_total_cost')) || 0) : 0;
-    check('demo: 1,250 historical claims', claims >= 1250, claims + ' found');
-    check('demo: 87 related CP-417 failures', rel >= 87, rel + ' found');
-    check('demo: $435,000 exposure', exposure >= 435000, '$' + exposure);
-    check('demo: 3 facilities / 2 suppliers / 2 contracts', count('u_wisr_facility') == 3 && count('u_wisr_supplier') == 2 && count('u_wisr_contract') == 2);
-
-    // Engine dry run (only if no pattern exists yet so we don't disturb a demo in progress)
-    if (count('u_wisr_failure_pattern') == 0 && rel > 0) {
-        try {
-            var u = new global.WISRUtil();
-            var p = u.detectPattern('HV Battery Coolant Pump', 'CP-417');
-            var r = u.calculateRecovery(p.pattern_sys_id);
-            check('engine: systemic pattern detected', p.systemic === true, p.claims + ' claims');
-            check('engine: proposed recovery', r.total_proposed_recovery > 0, '$' + r.total_proposed_recovery + ' = ' + r.recovery_rate_pct + '% of $' + r.total_exposure);
-            // undo the dry run
-            var pg = new GlideRecord('u_wisr_failure_pattern'); if (pg.get(p.pattern_sys_id)) pg.deleteRecord();
-            var c = new GlideRecord('u_wisr_claim'); c.addNotNullQuery('u_pattern').addOrCondition('u_recovery_eligible', true); c.query();
-            while (c.next()) { c.u_pattern = ''; c.u_recovery_eligible = false; c.u_recoverable_amount = ''; c.setWorkflow(false); c.autoSysFields(false); c.update(); }
-        } catch (e) { check('engine dry run', false, e.message); }
-    } else res.push('SKIP  engine dry run (a failure pattern already exists - run 03_reset_demo.js first)');
+    // Never call the mutating calculation engine or repair data during verification.
+    if (tables.every(function (t) { return GlideTableDescriptor.isValid(t); })) {
+        var claims = count('u_wisr_claim');
+        var seeded = claims === 1250;
+        check('known claim count', seeded || claims === 1251, claims + ' found');
+        check('master data', count('u_wisr_facility') === 3 && count('u_wisr_supplier') === 2 &&
+            count('u_wisr_batch') === 6 && count('u_wisr_contract') === 2);
+        var cp = new GlideAggregate('u_wisr_claim');
+        cp.addQuery('u_failure_code', 'CP-417');
+        cp.addAggregate('COUNT'); cp.addAggregate('SUM', 'u_total_cost');
+        cp.setGroup(false); cp.query();
+        var found = cp.next();
+        var related = found ? Number(cp.getAggregate('COUNT')) : 0;
+        var cents = found ? Math.round(Number(cp.getAggregate('SUM', 'u_total_cost')) * 100) : 0;
+        check('CP-417 count and exposure', related === (seeded ? 87 : 88) &&
+            cents === (seeded ? 43500000 : 44000000), related + ' claims / $' + cents / 100);
+        check('workflow counts', count('u_wisr_failure_pattern') === (seeded ? 0 : 1) &&
+            count('u_wisr_quality_investigation') === (seeded ? 0 : 2) &&
+            count('u_wisr_recovery') === (seeded ? 0 : 2) && count('u_wisr_supplier_case') === (seeded ? 0 : 1));
+        if (claims === 1251) {
+            check('Voltaris proposal', count('u_wisr_recovery',
+                'u_supplier.u_code=SUP-VOL^u_recoverable=284000^u_stage=pending_approval') === 1);
+            check('Kestrel recovery', count('u_wisr_recovery',
+                'u_supplier.u_code=SUP-KTS^u_recoverable=30000^u_recovered=30000^u_stage=recovered') === 1);
+        }
+    }
 
     gs.info('\nWISR install verification\n' + res.join('\n') + '\n' + (fails ? fails + ' check(s) FAILED' : 'ALL CHECKS PASSED'));
 })();

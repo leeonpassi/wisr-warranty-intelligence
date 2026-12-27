@@ -1,5 +1,7 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
+[Phase 0 baseline, regression tests and release gates](docs/PHASE-0.md)
+
 > **Live Otto edition 1.2** — [Install and rehearse the hosted experience](docs/HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
 
 A ServiceNow® demo and accelerator package for the **automotive and industrial manufacturing** industry.

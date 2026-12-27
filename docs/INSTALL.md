@@ -54,12 +54,12 @@ Run `scripts/04_verify_install.js` in *Scripts - Background*. Expected output:
 ```
 PASS  table u_wisr_supplier
 …
-PASS  engine: systemic pattern detected  (87 claims)
-PASS  engine: proposed recovery  ($310000 = 71.3% of $435000)
+PASS  CP-417 count and exposure  (87 claims / $435000)
+PASS  workflow counts
 ALL CHECKS PASSED
 ```
 
-The verify script is safe to run at any time. Its dry run removes everything it creates.
+The verifier only reads records. It expects the seed or completed guided scenario. A mismatch can indicate a demonstration in progress. Do not reset to clear a failed check. Run the [offline engine tests](PHASE-0.md) separately.
 
 ## 5. Make the AI agents usable (AI Agent Studio only)
 

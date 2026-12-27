@@ -27,3 +27,20 @@ for suffix,count,name in [('v1.1.0',268,'WISRUtil'),('v1.2',1,'WISRDemoReset')]:
     assert source.strip()==(root/'src/script-includes'/f'{name}.js').read_text().strip()
     print('Verified',suffix,count,name)
 print('Verified hosted scope, experience, seven routes and 13 ACLs')
+
+# Every executable source used by the offline tests must match the shipped payload.
+base = ET.parse(next((root / 'update-set').glob('*v1.1.0.xml')))
+for kind, folder, prefix, expected in [('Business Rule', 'business-rules', '', 6),
+                                       ('Tool', 'ai-agents', 'tool_', 8)]:
+    records = [x for x in base.findall('sys_update_xml') if x.findtext('type') == kind]
+    assert len(records) == expected, kind
+    checked = set()
+    for record in records:
+        name = record.findtext('target_name').replace(' - ', ' ').replace(' ', '_')
+        file = root / 'src' / folder / (prefix + name + '.js')
+        executable = file.read_text().split('*/', 1)[-1].strip()
+        payload = ET.fromstring(record.findtext('payload'))[0].findtext('script').strip()
+        assert payload and executable == payload, file
+        checked.add(file)
+    assert checked == set((root / 'src' / folder).glob(prefix + '*.js')), kind
+    print('Verified executable source parity:', expected, kind)

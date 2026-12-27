@@ -346,13 +346,12 @@ code.inline, .time, .fields .val { overflow-wrap: anywhere; }
     <div class="c">
       <h3>Verify the installation</h3>
       <span class="time">≈ 1 min · file: <code class="inline">scripts/04_verify_install.js</code></span>
-      <p>Run it in <i>Scripts - Background</i>. It's read-only and removes its own dry-run records. Every line should say <b>PASS</b>:</p>
+      <p>Run it in <i>Scripts - Background</i>. This read-only check expects the fresh seed or the completed guided run. Every line should say <b>PASS</b>:</p>
       <pre>PASS  table u_wisr_claim
 PASS  business rules (6)  (6 found)
 PASS  AI agents (7)  (7 found)
-PASS  demo: 87 related CP-417 failures  (87 found)
-PASS  demo: $435,000 exposure  ($435000)
-PASS  engine: proposed recovery  ($310000 = 71.3% of $435000)
+PASS  CP-417 count and exposure  (87 claims / $435000)
+PASS  workflow counts
 ALL CHECKS PASSED</pre>
     </div>
   </div>
