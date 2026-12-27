@@ -368,6 +368,19 @@ WISRUtil.prototype = {
     var resp = ['awaiting','accepted','partial','disputed']; if (response && resp.indexOf(response) < 0) return this._err('Invalid supplier response');
     var amt = parseFloat(amount); if (isNaN(amt) || amt < 0) return this._err('Amount must be a positive number');
     if (amt > this._num(sc.u_amount_claimed)) return this._err('Amount recovered cannot exceed amount claimed');
+    creditMemo = amt > 0 ? String(creditMemo || '').trim() : '';
+    if (amt>0 && (!creditMemo || !String(creditMemo).trim() || String(creditMemo).length>40))
+      return this._err('A valid memo is required');
+    if (sc.getValue('u_sap_credit_memo')) {
+      if (sc.getValue('u_sap_credit_memo')===creditMemo && this._num(sc.u_amount_recovered)===amt &&
+          sc.getValue('u_supplier_response')===response) return this.recoveryDetail(sc.getValue('u_recovery'));
+      return this._err('Existing memo requires finance reconciliation');
+    }
+    if (creditMemo) {
+      var used = new GlideRecord('u_wisr_supplier_case');
+      used.addQuery('u_sap_credit_memo',String(creditMemo)); used.query();
+      if (used.next()) return this._err('Memo already used');
+    }
     sc.u_amount_recovered = amt; if (response) sc.u_supplier_response = response; if (creditMemo) sc.u_sap_credit_memo = String(creditMemo).substring(0, 40); sc.update();
     return this.recoveryDetail(sc.getValue('u_recovery'));
   },

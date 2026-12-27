@@ -86,6 +86,9 @@ test('Kestrel case rejects excess and rolls up a $30,000 settlement',()=>{
   assert.equal(f.util.recordSupplierRecovery(key,30000.01,'accepted').success,false);
   assert.equal(f.db.u_wisr_supplier_case[0].u_amount_recovered,undefined);
   assert.equal(f.util.recordSupplierRecovery(key,30000,'accepted','fixture').ref,id);
+  assert.equal(f.util.recordSupplierRecovery(key,30000,'accepted','fixture').ref,id);
+  assert.equal(f.util.recordSupplierRecovery(key,1,'accepted','fixture').success,false);
+  assert.equal(f.util.recordSupplierRecovery(key,30000,'accepted','other').success,false);
   sc.get(key);
   f.run('src/business-rules/WISR_Track_financial_recovery.js',{current:sc,previous:null});
   request.get(id);
