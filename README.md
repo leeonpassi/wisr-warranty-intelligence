@@ -1,6 +1,6 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
-**1.3 implementation candidate** · [Phase-by-phase changes, gates and rehearsal](docs/IMPLEMENTATION.md) · [Scale replay](docs/SCALE.md) · [Model evaluation](docs/MODEL.md)
+**1.3 implementation candidate** · [Phase-by-phase changes, gates and rehearsal](docs/IMPLEMENTATION.md) · [Scale replay](docs/SCALE.md) · [Now Assist evaluation](docs/NOW-ASSIST.md)
 
 Run `scripts/verify-candidate.sh` locally. The existing installation instructions below describe the prior 1.2 demonstration. The candidate requires separate analyst and manager identities and an isolated installation.
 

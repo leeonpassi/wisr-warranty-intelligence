@@ -1,0 +1,242 @@
+[
+  {
+    "id": "fresh-0",
+    "category": "confirmed",
+    "note": "Mechanic verified a seized pump on removal. Shop intake.",
+    "span": "Mechanic verified a seized pump on removal"
+  },
+  {
+    "id": "fresh-1",
+    "category": "confirmed",
+    "note": "Warranty inspection. Coolant impeller is jammed solid.",
+    "span": "Coolant impeller is jammed solid"
+  },
+  {
+    "id": "fresh-2",
+    "category": "confirmed",
+    "note": "Bench test shows pump rotor locked in place. Vehicle returned.",
+    "span": "Bench test shows pump rotor locked in place"
+  },
+  {
+    "id": "fresh-3",
+    "category": "confirmed",
+    "note": "Cold start. Cooling pump impeller seized during operation.",
+    "span": "Cooling pump impeller seized during operation"
+  },
+  {
+    "id": "fresh-4",
+    "category": "confirmed",
+    "note": "Impeller stuck against casing. Shop intake.",
+    "span": "Impeller stuck against casing"
+  },
+  {
+    "id": "fresh-5",
+    "category": "confirmed",
+    "note": "Warranty inspection. Disassembly revealed pump seizure.",
+    "span": "Disassembly revealed pump seizure"
+  },
+  {
+    "id": "fresh-6",
+    "category": "confirmed",
+    "note": "Coolant pump shaft locked solid. Vehicle returned.",
+    "span": "Coolant pump shaft locked solid"
+  },
+  {
+    "id": "fresh-7",
+    "category": "confirmed",
+    "note": "Cold start. Pump rotor cannot turn by hand.",
+    "span": "Pump rotor cannot turn by hand"
+  },
+  {
+    "id": "fresh-8",
+    "category": "confirmed",
+    "note": "Impeller frozen in housing. Shop intake.",
+    "span": "Impeller frozen in housing"
+  },
+  {
+    "id": "fresh-9",
+    "category": "confirmed",
+    "note": "Warranty inspection. Pump seized again on the road.",
+    "span": "Pump seized again on the road"
+  },
+  {
+    "id": "fresh-10",
+    "category": "confirmed",
+    "note": "Verified the impeller cannot rotate. Vehicle returned.",
+    "span": "Verified the impeller cannot rotate"
+  },
+  {
+    "id": "fresh-11",
+    "category": "confirmed",
+    "note": "Cold start. Found the coolant pump jammed after removal.",
+    "span": "Found the coolant pump jammed after removal"
+  },
+  {
+    "id": "fresh-12",
+    "category": "confirmed",
+    "note": "Test confirmed rotor seizure. Shop intake.",
+    "span": "Test confirmed rotor seizure"
+  },
+  {
+    "id": "fresh-13",
+    "category": "confirmed",
+    "note": "Warranty inspection. Seized impeller damaged the housing.",
+    "span": "Seized impeller damaged the housing"
+  },
+  {
+    "id": "fresh-14",
+    "category": "confirmed",
+    "note": "Pump impeller immobile on inspection. Vehicle returned.",
+    "span": "Pump impeller immobile on inspection"
+  },
+  {
+    "id": "fresh-15",
+    "category": "confirmed",
+    "note": "Cold start. Confirmed a locked coolant pump.",
+    "span": "Confirmed a locked coolant pump"
+  },
+  {
+    "id": "fresh-16",
+    "category": "negated",
+    "note": "Pump seizure ruled out after inspection. Shop intake.",
+    "span": "Pump seizure ruled out after inspection"
+  },
+  {
+    "id": "fresh-17",
+    "category": "negated",
+    "note": "Warranty inspection. Rotor spins freely after removal.",
+    "span": "Rotor spins freely after removal"
+  },
+  {
+    "id": "fresh-18",
+    "category": "negated",
+    "note": "Technician found no impeller seizure. Vehicle returned.",
+    "span": "Technician found no impeller seizure"
+  },
+  {
+    "id": "fresh-19",
+    "category": "negated",
+    "note": "Cold start. Pump is not jammed.",
+    "span": "Pump is not jammed"
+  },
+  {
+    "id": "fresh-20",
+    "category": "negated",
+    "note": "Seized pump excluded as cause. Shop intake.",
+    "span": "Seized pump excluded as cause"
+  },
+  {
+    "id": "fresh-21",
+    "category": "negated",
+    "note": "Warranty inspection. Impeller rotates freely by hand.",
+    "span": "Impeller rotates freely by hand"
+  },
+  {
+    "id": "fresh-22",
+    "category": "negated",
+    "note": "Test disproved pump seizure. Vehicle returned.",
+    "span": "Test disproved pump seizure"
+  },
+  {
+    "id": "fresh-23",
+    "category": "negated",
+    "note": "Cold start. Pump turns freely on bench.",
+    "span": "Pump turns freely on bench"
+  },
+  {
+    "id": "fresh-24",
+    "category": "uncertain",
+    "note": "Pump jam suspected by dealer. Shop intake.",
+    "span": "Pump jam suspected by dealer"
+  },
+  {
+    "id": "fresh-25",
+    "category": "uncertain",
+    "note": "Warranty inspection. Possible seized pump awaiting test.",
+    "span": "Possible seized pump awaiting test"
+  },
+  {
+    "id": "fresh-26",
+    "category": "uncertain",
+    "note": "Impeller might be locked. Vehicle returned.",
+    "span": "Impeller might be locked"
+  },
+  {
+    "id": "fresh-27",
+    "category": "uncertain",
+    "note": "Cold start. Verify whether pump is seized.",
+    "span": "Verify whether pump is seized"
+  },
+  {
+    "id": "fresh-28",
+    "category": "uncertain",
+    "note": "Unconfirmed rotor seizure. Shop intake.",
+    "span": "Unconfirmed rotor seizure"
+  },
+  {
+    "id": "fresh-29",
+    "category": "uncertain",
+    "note": "Warranty inspection. Could the impeller be jammed?.",
+    "span": "Could the impeller be jammed?"
+  },
+  {
+    "id": "fresh-30",
+    "category": "uncertain",
+    "note": "Customer suspects impeller seizure. Vehicle returned.",
+    "span": "Customer suspects impeller seizure"
+  },
+  {
+    "id": "fresh-31",
+    "category": "uncertain",
+    "note": "Cold start. Pump seizure diagnosis pending.",
+    "span": "Pump seizure diagnosis pending"
+  },
+  {
+    "id": "fresh-32",
+    "category": "other",
+    "note": "Power steering hose replaced. Shop intake.",
+    "span": "Power steering hose replaced"
+  },
+  {
+    "id": "fresh-33",
+    "category": "other",
+    "note": "Warranty inspection. Coolant pump relay open circuit.",
+    "span": "Coolant pump relay open circuit"
+  },
+  {
+    "id": "fresh-34",
+    "category": "other",
+    "note": "Door latch jammed solid. Vehicle returned.",
+    "span": "Door latch jammed solid"
+  },
+  {
+    "id": "fresh-35",
+    "category": "other",
+    "note": "Cold start. Battery sensor wiring damaged.",
+    "span": "Battery sensor wiring damaged"
+  },
+  {
+    "id": "fresh-36",
+    "category": "other",
+    "note": "Pump connector corroded. Shop intake.",
+    "span": "Pump connector corroded"
+  },
+  {
+    "id": "fresh-37",
+    "category": "other",
+    "note": "Warranty inspection. Seized brake caliper replaced.",
+    "span": "Seized brake caliper replaced"
+  },
+  {
+    "id": "fresh-38",
+    "category": "other",
+    "note": "Cabin heater malfunction. Vehicle returned.",
+    "span": "Cabin heater malfunction"
+  },
+  {
+    "id": "fresh-39",
+    "category": "other",
+    "note": "Cold start. Rear wheel bearing locked.",
+    "span": "Rear wheel bearing locked"
+  }
+]
