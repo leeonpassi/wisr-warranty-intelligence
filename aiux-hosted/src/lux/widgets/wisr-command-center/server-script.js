@@ -12,7 +12,9 @@ export default function server(data, _options, input) {
 
   try {
     var u = new global.WISRUtil();
-    if (action === 'summary') {
+    if (action === 'inspectNote') {
+      data.result = u.inspectNote(input.note);
+    } else if (action === 'summary') {
       data.summary = u.executiveSummary();
       var batches = [];
       var ga = new GlideAggregate('u_wisr_claim');

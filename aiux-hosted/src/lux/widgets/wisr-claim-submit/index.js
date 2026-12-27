@@ -42,6 +42,8 @@ const STEPS = [
 @acl([{decision: 'allow_if', securityAttribute: 'user_is_authenticated', id: 'wisr-widget-auth'}])
 export default class WisrClaimSubmit extends AIUXWidgetElement {
   static properties = {
+    _evidence: {state: true},
+    _checking: {state: true},
     _form: {state: true},
     _submitting: {state: true},
     _error: {state: true},
@@ -54,6 +56,7 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
 
   constructor() {
     super();
+    this._evidence = null;
     this._form = {...DEFAULTS};
     this._submitting = false;
     this._error = '';
@@ -75,7 +78,22 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
 
   _onInput(e) {
     const {name: field, value} = e.target;
+    if (field === 'u_failure_description') this._evidence = null;
     this._form = {...this._form, [field]: value};
+  }
+
+  async _checkEvidence() {
+    const note = this._form.u_failure_description;
+    this._checking = true;
+    this._evidence = null;
+    try {
+      const res = await this.server.get({action: 'inspectNote', note});
+      if (note === this._form.u_failure_description) this._evidence = res.result || {status: 'manual'};
+    } catch {
+      this._evidence = {status: 'manual'};
+    } finally {
+      this._checking = false;
+    }
   }
 
   async _onSubmit(e) {
@@ -116,6 +134,7 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
 
   _reset() {
     this._stopPolling();
+    this._evidence = null;
     this._form = {...DEFAULTS};
     this._claim = null;
     this._progress = null;
@@ -182,6 +201,27 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">${FIELDS.map(f => this._field(f))}</div>
             ${this._error ? html`<div class="aiux-alert aiux-alert-error aiux-alert-soft" role="alert">${this._error}</div>` : nothing}
+            ${this._claim ? nothing : html`
+              <div class="space-y-2">
+                <button type="button" class="aiux-btn aiux-btn-outline aiux-btn-sm"
+                  ?disabled=${this._checking || this._submitting} @click=${this._checkEvidence}>
+                  ${i18n.getMessage('Check diagnostic evidence')}
+                </button>
+                <div role="status" aria-live="polite">
+                  ${this._checking ? i18n.getMessage('Checking the repair note…') : nothing}
+                  ${this._evidence ? html`
+                    <p>${this._evidence.code ? i18n.getMessage('Suggested code: {0}', [this._evidence.code]) :
+                      i18n.getMessage('Manual review required. Check the code before submission.')}</p>
+                    ${this._evidence.quote ? html`<blockquote class="border-l-4 pl-3">${this._evidence.quote}</blockquote>` : nothing}
+                  ` : nothing}
+                </div>
+                ${this._evidence?.code ? html`<button type="button" class="aiux-btn aiux-btn-sm"
+                  @click=${() => { this._form = {...this._form, u_failure_code: this._evidence.code}; this._evidence = null; }}>
+                  ${i18n.getMessage('Use suggested code')}
+                </button>` : nothing}
+                ${this._evidence ? html`<button type="button" class="aiux-btn aiux-btn-sm"
+                  @click=${() => { this._evidence = null; }}>${i18n.getMessage('Keep manual entry')}</button>` : nothing}
+              </div>`}
             <div class="aiux-card-actions justify-end">
               ${this._claim
                 ? html`<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-sm" @click=${this._reset}>${i18n.getMessage('New claim')}</button>`
@@ -194,7 +234,7 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
         </form>
         <section class="aiux-card border border-base-300 bg-base-100 shadow-sm" aria-labelledby="wisr-prog-h">
           <div class="aiux-card-body gap-4 p-5">
-            <h2 id="wisr-prog-h" class="aiux-card-title text-base">${i18n.getMessage('What the AI agents do')}</h2>
+            <h2 id="wisr-prog-h" class="aiux-card-title text-base">${i18n.getMessage('Claim processing steps')}</h2>
             ${this._steps()}
             ${this._result()}
           </div>

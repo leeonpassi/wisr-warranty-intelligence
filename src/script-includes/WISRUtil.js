@@ -289,6 +289,40 @@ WISRUtil.prototype = {
   _ok: function(o) { o.success = true; return o; },
   _err: function(m) { return { success: false, error: String(m) }; },
   _canApprove: function() { if (gs.hasRole('admin')) return true; var g = new GlideRecord('sys_user_group'); if (!g.get('name', 'WISR Warranty Managers')) return false; return gs.getUser().isMemberOf(g.getUniqueValue()); },
+  _evidence: function(note, result) {
+    var manual = {status:'manual', code:null, quote:'', start:null, end:null};
+    if (!result || Object.keys(result).sort().join(',') !== 'index,status' ||
+        ['confirmed','negated','uncertain','other'].indexOf(result.status)<0 ||
+        typeof result.index !== 'number' || result.index%1 !== 0) return manual;
+    var parts=note.split('. ');
+    var quote=parts[result.index];
+    if (!quote || !quote.trim()) return manual;
+    var start=parts.slice(0,result.index).join('. ').length+(result.index?2:0);
+    function points(v) { return v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,'_').length; }
+    if (result.status==='confirmed' && (!/(seiz|locked|jammed|cannot rotate)/i.test(quote) ||
+        !/(pump|impeller|rotor)/i.test(quote) ||
+        /\b(no|not|never|unconfirmed|pending|possible|suspected|may|excluded|cannot confirm|ruled out)\b/i.test(note))) return manual;
+    var offset=points(note.slice(0,start));
+    return {status:result.status,code:result.status==='confirmed'?'CP-417':null,
+      quote:quote,start:offset,end:offset+points(quote)};
+  },
+
+  inspectNote: function(raw) {
+    var note=String(raw||'').slice(0,1000).replace(/\b[A-Z0-9]{17}\b/gi,'[VIN]')
+      .replace(/\S+@\S+/g,'[email]').replace(/\+?\d[\d ()-]{7,}\d/g,'[phone]');
+    var result=null;
+    if (gs.getProperty('wisr.assist.enabled','false')==='true' && this._member('Quality Engineering')) {
+      try {
+        var req=new sn_ws.RESTMessageV2('WISR Evidence','classify');
+        req.setHttpTimeout(10000);
+        req.setRequestBody(JSON.stringify({sentences:note.split('. '),schema:'wisr-v1'}));
+        var res=req.execute();
+        if (res.getStatusCode()===200) result=JSON.parse(res.getBody());
+      } catch (ignored) { result=null; }
+    }
+    return this._evidence(note,result);
+  },
+
   submitDemoClaim: function(f) {
     f = f || {}; var c = new GlideRecord('u_wisr_claim'); c.initialize();
     var allowed = ['u_dealer','u_vin','u_component','u_part_number','u_serial_number','u_failure_code','u_failure_description','u_repair_description','u_mileage','u_repair_date','u_parts_cost','u_labor_cost'];
