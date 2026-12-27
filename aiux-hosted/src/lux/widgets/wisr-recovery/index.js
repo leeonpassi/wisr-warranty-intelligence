@@ -1,3 +1,4 @@
+import '@servicenow/aiux-components-alert';
 import {html, css, nothing, isServer} from 'lit';
 import {customElement} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
@@ -21,6 +22,7 @@ export default class WisrRecovery extends AIUXWidgetElement {
     _loading: {state: true},
     _error: {state: true},
     _items: {state: true},
+    _preview: {state: true},
     _busy: {state: true},
     _notice: {state: true},
     _caseForm: {state: true}
@@ -52,12 +54,27 @@ export default class WisrRecovery extends AIUXWidgetElement {
     try {
       const res = await this.server.get({action: 'recoveryList'});
       if (res.isError) this._error = res.errorMessage;
-      else { this._items = res.items || []; this._error = ''; }
+      else { this._preview = res.preview; this._items = res.items || []; this._error = ''; }
     } catch (e) {
       this._error = i18n.getMessage('Failed to load recovery requests');
     } finally {
       this._loading = false;
       this._fetching = false;
+    }
+  }
+
+  async _confirmProposal() {
+    if (!this._preview || this._busy) return;
+    this._busy = 'confirm';
+    try {
+      const {pattern, token} = this._preview;
+      const res = await this.server.get({action: 'requestApproval', pattern, token});
+      if (res.isError) this._error = res.errorMessage;
+      else await this._load();
+    } catch {
+      this._error = i18n.getMessage('Check existing requests before trying again.');
+    } finally {
+      this._busy = '';
     }
   }
 
@@ -193,8 +210,19 @@ export default class WisrRecovery extends AIUXWidgetElement {
         <div class="aiux-skeleton h-48 w-full rounded-xl"></div><div class="aiux-skeleton h-48 w-full rounded-xl"></div></div>`;
     }
     if (this._error) {
-      return html`<div class="aiux-alert aiux-alert-error aiux-alert-soft" role="alert"><span>${this._error}</span>
+      return html`<div class="aiux-alert aiux-alert-error aiux-alert-soft" role="alert"><aiux-alert-message type="warning" .message=${this._error}></aiux-alert-message>
         <button class="aiux-btn aiux-btn-sm aiux-btn-ghost" @click=${this._load}>${i18n.getMessage('Retry')}</button></div>`;
+    }
+    if (this._preview) {
+      return html`<section class="space-y-4">
+        <h2 class="text-lg font-semibold">${i18n.getMessage('Review before requesting approval')}</h2>
+        ${this._preview.suppliers.map(s => html`<div class="rounded-lg border border-base-300 p-4">
+          <strong>${s.supplier} · ${money(s.proposed_recovery)}</strong>
+          <p>${s.contract} · ${s.basis}</p>
+        </div>`)}
+        <button class="aiux-btn aiux-btn-primary" ?disabled=${!!this._busy}
+          @click=${this._confirmProposal}>${i18n.getMessage('Confirm and request manager approval')}</button>
+      </section>`;
     }
     if (!this._items.length) {
       return html`<div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-base-300 bg-base-100 p-10 text-center">

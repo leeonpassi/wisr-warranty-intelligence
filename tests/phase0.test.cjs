@@ -18,7 +18,7 @@ function verifyScenario(f, added) {
     added ? ['VOL-SQA-2023-014',74,67,390000,355000,284000]
           : ['VOL-SQA-2023-014',73,66,385000,350000,280000]
   ]);
-  const excluded=f.db.u_wisr_claim.filter(c=>c.u_recovery_eligible===false);
+  const excluded=totals.lines.filter(l=>l.reason).map(l=>f.db.u_wisr_claim.find(c=>c.sys_id===l.id));
   assert.equal(excluded.length,7);
   assert.ok(excluded.every(c=>c.u_serial_number.startsWith('VB2303C-')));
 }
@@ -81,6 +81,7 @@ test('Kestrel case rejects excess and rolls up a $30,000 settlement',()=>{
   sc.u_recovery=id;
   sc.u_amount_claimed=30000;
   const key=sc.insert();
+  f.util._member=()=>true;
   f.util.recoveryDetail=ref=>({ref});
   assert.equal(f.util.recordSupplierRecovery(key,30000.01,'accepted').success,false);
   assert.equal(f.db.u_wisr_supplier_case[0].u_amount_recovered,undefined);
@@ -99,26 +100,19 @@ test('install verifier contains no mutation or engine invocation',()=>{
   new (require('node:vm').Script)(source);
 });
 
-// Characterization only. Invert each assertion when its production fix lands.
-test('known risk: missing and invalid creation flags route to writes',()=>{
-  const f=fixture();
-  class Stub {
-    calculateRecovery(){return 'preview'}
-    createRecoveryRequests(){return 'write'}
-  }
-  for (const [inputs,expected] of [[{},'write'],[{create_requests:'invalid'},'write'],
-    [{create_requests:true},'write'],[{create_requests:false},'preview']])
-    assert.equal(f.run('src/ai-agents/tool_WISR_Prepare_Recovery_Package.js',
-      {global:{WISRUtil:Stub},inputs}),expected);
-});
-
-test('known risk: preview persists claim and pattern changes',()=>{
+test('tool requires explicit false and preview leaves domain data unchanged',()=>{
   const f=fixture();
   const p=detect(f);
-  assert.equal(f.db.u_wisr_failure_pattern[0].u_potential_recovery,undefined);
-  f.util.calculateRecovery(p.pattern_sys_id);
-  assert.equal(f.db.u_wisr_failure_pattern[0].u_potential_recovery,310000);
-  assert.equal(f.db.u_wisr_claim.filter(c=>c.u_recovery_eligible===true).length,80);
+  const before=structuredClone(f.db);
+  for (const value of [undefined,null,true,'invalid','true',false,'false']) {
+    const result=f.run('src/ai-agents/tool_WISR_Prepare_Recovery_Package.js',{
+      global:{WISRUtil:function(){return f.util}},inputs:{pattern:p.pattern_sys_id,create_requests:value}});
+    if (value===false || value==='false') assert.equal(result.total_proposed_recovery,310000);
+    else assert.ok(result.error);
+  }
+  assert.deepEqual(structuredClone(f.db),before);
+  assert.equal(f.util.recordSupplierRecovery('missing',5).success,false);
+  assert.equal(f.util.createRecoveryRequests(p.pattern_sys_id).success,false);
 });
 
 test('known risk: missing and reversed production dates produce nonpositive months',()=>{
@@ -130,11 +124,12 @@ test('known risk: missing and reversed production dates produce nonpositive mont
 test('known risk: incomplete untraced claim reaches recovery on a systemic result',()=>{
   const {util}=fixture();
   const calls=[];
-  for (const name of ['validateClaim','traceComponent','findSimilarClaims','detectPattern','initiateQualityInvestigation','createRecoveryRequests'])
+  for (const name of ['validateClaim','traceComponent','findSimilarClaims','detectPattern','initiateQualityInvestigation','calculateRecovery','createRecoveryRequests'])
     util[name]=()=>{calls.push(name);return {complete:false,traced:false,systemic:true,pattern_sys_id:'fixture'}};
   util._claim=()=>({getValue:()=> 'fixture'});
   util.processNewClaim('fixture');
-  assert.ok(calls.includes('createRecoveryRequests'));
+  assert.ok(calls.includes('calculateRecovery'));
+  assert.ok(!calls.includes('createRecoveryRequests'));
 });
 
 test('install verifier accepts seed and completed checkpoints, rejects one cent drift',()=>{
@@ -172,7 +167,7 @@ test('install verifier accepts seed and completed checkpoints, rejects one cent 
       GlideAggregate:Inventory,
       gs:{getProperty:()=> '25',info:s=>{output=s}}
     });
-    assert.deepEqual(f.db,before);
+    assert.deepEqual(structuredClone(f.db),before);
     return output;
   }
   assert.match(verify(),/ALL CHECKS PASSED/);

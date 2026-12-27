@@ -106,6 +106,19 @@ export default function server(data, _options, input) {
       rec.query();
       while (rec.next()) list.push(u.recoveryDetail(rec.getUniqueValue()));
       data.items = list;
+      var draft = new GlideRecordSecure('u_wisr_failure_pattern');
+      draft.addQuery('u_status', 'systemic');
+      draft.orderBy('u_number');
+      draft.setLimit(1);
+      draft.query();
+      if (draft.next()) {
+        var preview = u.previewApproval(draft.getUniqueValue());
+        if (preview.success) data.preview = preview;
+      }
+    } else if (action === 'requestApproval') {
+      var request = u.createRecoveryRequests(input.pattern, input.token);
+      if (request.error) fail(request.error);
+      else data.result = request;
     } else if (action === 'recoveryDetail') {
       var d = u.recoveryDetail(input.recovery);
       if (!d.success) fail(d.error); else data.result = d;

@@ -88,15 +88,19 @@ function fixture() {
     getValue() { return '2026-12-27 12:00:00'; }
     getDate() { return {getByFormat:()=> '20261227'}; }
   }
+  const session = new Map();
   const env = {
+    GlideDigest:class {getSHA256Hex(value){return require('node:crypto').createHash('sha256').update(value).digest('hex');}},
     GlideRecord:Record, GlideAggregate:Aggregate, GlideDateTime:Clock,
-    gs:{getUserID:()=> 'fixture',info:m=>messages.push(m),getProperty:(_,fallback)=>fallback},
+    gs:{generateGUID:()=>require('node:crypto').randomUUID(),
+      getSession:()=>({putClientData:(k,v)=>session.set(k,v),getClientData:k=>session.get(k)}),
+      getUser:()=>({isMemberOf:()=>false}),getUserID:()=> 'fixture',info:m=>messages.push(m),getProperty:(_,fallback)=>fallback},
     Class:{create:()=>function(){}}
   };
   const run = (file,extra={})=>vm.runInNewContext(read(file),{...env,...extra},{filename:file,timeout:5000});
   const util = vm.runInNewContext(read('src/script-includes/WISRUtil.js')+'\nnew WISRUtil()',env);
   const seed = ()=>run('scripts/02_seed_demo_data.js');
   seed();
-  return {table,db,Record,util,seed,run,messages};
+  return {session,table,db,Record,util,seed,run,messages};
 }
 module.exports={fixture,read};

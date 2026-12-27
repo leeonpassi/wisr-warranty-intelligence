@@ -17,7 +17,7 @@ for f in acls:
     assert x.findtext('sys_scope')==config['scopeId']
     assert x.findtext('security_attribute')=='239bdf0c47d23110ba46ff58936d4330'
 for suffix,count,name in [('v1.1.0',268,'WISRUtil'),('v1.2',1,'WISRDemoReset')]:
-    doc=ET.parse(next((root/'update-set').glob('*'+suffix+'.xml')))
+    doc=ET.parse(root/'build/WISR_candidate.xml' if count==268 else next((root/'update-set').glob('*'+suffix+'.xml')))
     items=doc.findall('sys_update_xml')
     assert len(items)==count
     for item in items:
@@ -29,7 +29,7 @@ for suffix,count,name in [('v1.1.0',268,'WISRUtil'),('v1.2',1,'WISRDemoReset')]:
 print('Verified hosted scope, experience, seven routes and 13 ACLs')
 
 # Every executable source used by the offline tests must match the shipped payload.
-base = ET.parse(next((root / 'update-set').glob('*v1.1.0.xml')))
+base = ET.parse(root/'build/WISR_candidate.xml')
 for kind, folder, prefix, expected in [('Business Rule', 'business-rules', '', 6),
                                        ('Tool', 'ai-agents', 'tool_', 8)]:
     records = [x for x in base.findall('sys_update_xml') if x.findtext('type') == kind]

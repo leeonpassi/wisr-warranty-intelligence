@@ -88,7 +88,7 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
       const res = await this.server.get({action: 'submitClaim', fields: this._form});
       if (res.isError) { this._error = res.errorMessage; return; }
       this._claim = res.result;
-      this._announce = i18n.getMessage('Claim {0} submitted. The AI agents are analyzing it.', [res.result.number]);
+      this._announce = i18n.getMessage('Claim {0} submitted. Analysis is running.', [res.result.number]);
       this._polls = 0;
       this._poll();
     } catch (err) {
@@ -107,7 +107,7 @@ export default class WisrClaimSubmit extends AIUXWidgetElement {
     } catch (err) { /* keep polling */ }
     const done = this._progress?.done;
     if (done) {
-      this._announce = i18n.getMessage('Analysis complete. {0} recovery requests are waiting for approval.', [String(this._progress.recovery.length)]);
+      this._announce = i18n.getMessage('Analysis complete. Review the proposal on the recovery page.');
       return;
     }
     if (this._polls < 20) this._timer = setTimeout(() => this._poll(), 2000);
