@@ -1,5 +1,7 @@
 # Installation guide
 
+> **Live Otto edition 1.2** — [Install and rehearse the hosted experience](HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
+
 Estimated time: **10–15 minutes**.
 
 ## 1. Prerequisites

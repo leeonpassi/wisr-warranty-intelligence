@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='utf-8'?>
+<unload unload_date="2026-12-24 14:23:18">
+<sys_remote_update_set action="INSERT_OR_UPDATE"><application display_value="Global">global</application><application_name>Global</application_name><application_scope>global</application_scope><application_version /><collisions /><commit_date /><deleted /><description>WISR 1.2 - Optional guarded scenario reset</description><inserted /><name>WISR 1.2 - Optional guarded scenario reset</name><origin_sys_id /><parent display_value="" /><release_date /><remote_base_update_set display_value="" /><remote_parent_id /><remote_sys_id>fa2c869c93364f619bc9b5514001c122</remote_sys_id><state>loaded</state><summary /><sys_class_name>sys_remote_update_set</sys_class_name><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-24 14:23:18</sys_created_on><sys_id>fa2c869c93364f619bc9b5514001c122</sys_id><sys_mod_count>0</sys_mod_count><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-24 14:23:18</sys_updated_on><update_set display_value="" /><update_source display_value="" /><updated /></sys_remote_update_set>
+<sys_update_xml action="INSERT_OR_UPDATE"><action>INSERT_OR_UPDATE</action><application display_value="Global">global</application><category>customer</category><comments /><name>sys_script_include_52b465279311171c341afe4e1dba10fb</name><payload>&lt;record_update table="sys_script_include"&gt;&lt;sys_script_include action="INSERT_OR_UPDATE"&gt;&lt;access&gt;public&lt;/access&gt;&lt;active&gt;true&lt;/active&gt;&lt;api_name&gt;global.WISRDemoReset&lt;/api_name&gt;&lt;caller_access /&gt;&lt;client_callable&gt;false&lt;/client_callable&gt;&lt;description&gt;WISR 1.2 - Optional guarded scenario reset&lt;/description&gt;&lt;mobile_callable&gt;false&lt;/mobile_callable&gt;&lt;name&gt;WISRDemoReset&lt;/name&gt;&lt;sandbox_callable&gt;false&lt;/sandbox_callable&gt;&lt;script&gt;// Server-only helper for the hosted training instance. The browser cannot choose a table or query.
+var WISRDemoReset = Class.create();
+WISRDemoReset.prototype = {
+  run: function(claimId, confirmation) {
+    if (!gs.hasRole('admin') || !gs.getSession().isInteractive() ||
+        !gs.getProperty('instance_name') || gs.getProperty('instance_name') !== gs.getProperty('wisr.demo.reset_instance', '') ||
+        confirmation !== 'RESET' || !/^[a-f0-9]{32}$/.test(String(claimId))) return false;
+    var cutoff = gs.getProperty('wisr.demo.seeded_on', '');
+    if (!cutoff || cutoff !== gs.getProperty('wisr.demo.reset_cutoff', '')) return false;
+    var live = new GlideRecord('u_wisr_claim');
+    live.addQuery('sys_created_on', '&amp;gt;', cutoff);
+    live.query();
+    if (live.getRowCount() !== 1 || !live.next() || live.getUniqueValue() !== claimId ||
+        live.getValue('u_serial_number') !== 'VB2408A-003117' ||
+        live.getValue('u_failure_code') !== 'CP-417' || Number(live.getValue('u_total_cost')) !== 5000) return false;
+    var pid = live.getValue('u_pattern');
+    var pattern = new GlideRecord('u_wisr_failure_pattern');
+    if (!pid || !pattern.get(pid) || pattern.getValue('u_failure_code') !== 'CP-417') return false;
+    var seed = new GlideAggregate('u_wisr_claim');
+    seed.addQuery('sys_created_on','&amp;lt;=',cutoff);
+    seed.addAggregate('COUNT'); seed.query();
+    if (!seed.next() || Number(seed.getAggregate('COUNT')) !== 1250) return false;
+    var linked = new GlideRecord('u_wisr_claim');
+    linked.addQuery('u_pattern',pid);
+    linked.query();
+    if (linked.getRowCount() !== 88) return false;
+    var requests = new GlideRecord('u_wisr_recovery');
+    requests.addQuery('u_pattern',pid); requests.query();
+    var ids = [];
+    while (requests.next()) ids.push(requests.getUniqueValue());
+    if (ids.length !== 2) return false;
+    var investigations = new GlideRecord('u_wisr_quality_investigation');
+    investigations.addQuery('u_pattern',pid); investigations.query();
+    if (investigations.getRowCount() !== 2) return false;
+    function remove(gr) {
+      gr.setWorkflow(false);
+      if (!gr.deleteRecord()) throw new Error('WISR reset stopped on '+gr.getTableName());
+    }
+    function children(table, field) {
+      var gr = new GlideRecord(table);
+      if (!gr.isValidField(field)) throw new Error('Missing WISR relationship');
+      gr.addQuery(field,'IN',ids.join(','));
+      gr.query();
+      while (gr.next()) remove(gr);
+    }
+    gs.info('WISR demo reset by '+gs.getUserName()+' for '+live.getValue('u_number'));
+    children('sysapproval_approver','sysapproval');
+    children('u_wisr_supplier_case','u_recovery');
+    while (investigations.next()) remove(investigations);
+    for (var i=0; i&amp;lt;ids.length; i++) {
+      var rec = new GlideRecord('u_wisr_recovery');
+      if (rec.get(ids[i])) remove(rec);
+    }
+    while (linked.next()) {
+      if (linked.getUniqueValue() === claimId) continue;
+      linked.setWorkflow(false);
+      linked.autoSysFields(false);
+      linked.setValue('u_pattern','');
+      linked.setValue('u_recovery_eligible',false);
+      linked.setValue('u_recoverable_amount','');
+      if (!linked.update()) throw new Error('WISR failed to clear a seed link');
+    }
+    remove(live);
+    remove(pattern);
+    return true;
+  },
+  type: 'WISRDemoReset'
+};
+&lt;/script&gt;&lt;sys_class_name&gt;sys_script_include&lt;/sys_class_name&gt;&lt;sys_created_by&gt;admin&lt;/sys_created_by&gt;&lt;sys_created_on&gt;2026-12-24 11:30:03&lt;/sys_created_on&gt;&lt;sys_id&gt;52b465279311171c341afe4e1dba10fb&lt;/sys_id&gt;&lt;sys_mod_count&gt;0&lt;/sys_mod_count&gt;&lt;sys_name&gt;WISRDemoReset&lt;/sys_name&gt;&lt;sys_package display_value="Global" source="global"&gt;global&lt;/sys_package&gt;&lt;sys_policy /&gt;&lt;sys_scope display_value="Global"&gt;global&lt;/sys_scope&gt;&lt;sys_update_name&gt;sys_script_include_52b465279311171c341afe4e1dba10fb&lt;/sys_update_name&gt;&lt;sys_updated_by&gt;admin&lt;/sys_updated_by&gt;&lt;sys_updated_on&gt;2026-12-24 11:30:03&lt;/sys_updated_on&gt;&lt;/sys_script_include&gt;&lt;/record_update&gt;</payload><payload_hash /><remote_update_set display_value="WISR - Warranty Intelligence and Supplier Recovery v1.1.0">fa2c869c93364f619bc9b5514001c122</remote_update_set><replace_on_upgrade>false</replace_on_upgrade><sys_created_by>admin</sys_created_by><sys_created_on>2026-12-24 14:23:18</sys_created_on><sys_id>fa5ee09a976a4ef3ac1024136c4cfdaa</sys_id><sys_mod_count>0</sys_mod_count><sys_recorded_at /><sys_updated_by>admin</sys_updated_by><sys_updated_on>2026-12-24 14:23:18</sys_updated_on><table /><target_name>WISRDemoReset</target_name><type>Script Include</type><update_domain>global</update_domain><update_guid /><update_guid_history /><update_set display_value="" /><view /></sys_update_xml>
+</unload>

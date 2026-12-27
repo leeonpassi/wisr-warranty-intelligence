@@ -1,5 +1,7 @@
 # AIUX app demo runbook
 
+> **Live Otto edition 1.2** — [Install and rehearse the hosted experience](HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
+
 > Interactive version with Open buttons for your instance: [`site/aiux.html`](../site/aiux.html).
 
 The Warranty Intelligence AIUX app (`/aiux/wisr-aiux/`) runs the full eight-step story on seven pages.

@@ -1,0 +1,15 @@
+{
+  "scope": "x_jdemo_wisr",
+  "scopeId": "aad7aa1d2059435cb9807033dc75991c",
+  "name": "Warranty Intelligence Hosted",
+  "metadataDir": "src/plugin-xmls",
+  "appOutputDir": "dist-metadata/app",
+  "packageSourceCodeOnInstance": true,
+  "staticContent": {
+    "assets": {
+      "./public/**": {
+        "publicPath": "[$config.aiux.basename]/public"
+      }
+    }
+  }
+}

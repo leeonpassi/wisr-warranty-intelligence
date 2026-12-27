@@ -1,5 +1,7 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
+> **Live Otto edition 1.2** — [Install and rehearse the hosted experience](docs/HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
+
 A ServiceNow® demo and accelerator package for the **automotive and industrial manufacturing** industry.
 It shows a team of AI agents turning hundreds of separately processed dealer warranty claims into
 a **systemic failure finding**, a **traceable supplier**, a **contract-based recovery calculation**
@@ -138,3 +140,9 @@ approve recovery and record the cash on seven pages. See **[docs/AIUX_DEMO.md](d
 ## License
 
 MIT. See [LICENSE](LICENSE). This is a demonstration asset, not a supported ServiceNow product.
+
+## Hosted release files
+
+- [Coding-agent handoff](AGENTS.md) and [release checks](docs/RELEASE-1.2.md)
+- [Hosted application](aiux-hosted/) and [native Otto settings](docs/HOSTED.md#bind-otto)
+- [Global update sets](update-set/) and [reproducible synthetic seed](scripts/02_seed_demo_data.js)

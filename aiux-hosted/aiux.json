@@ -1,0 +1,26 @@
+{
+  "name": "Warranty Intelligence Hosted",
+  "projectId": "x-jdemo-wisr-wisr-demo",
+  "basename": "wisr-demo",
+  "srcDir": "src/lux",
+  "landing": "/home",
+  "createAnalyticsApp": true,
+  "development": {
+    "token": ""
+  },
+  "build": {
+    "exclude": [
+      "**/*.test.js",
+      "**/test/**"
+    ]
+  },
+  "experienceAcls": [
+    {
+      "decision": "allow_if",
+      "securityAttribute": "user_is_authenticated",
+      "id": "wisr-demo-authenticated"
+    }
+  ],
+  "scope": "x_jdemo_wisr",
+  "scopeId": "aad7aa1d2059435cb9807033dc75991c"
+}
