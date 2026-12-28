@@ -35,3 +35,7 @@ for row in new[1:]:
     if row.findtext('type') == 'Script Include':
         assert obj.findtext('.//api_name') == 'global.W13Util'
 subprocess.run(['node','--check','build/W13-seed.js'],check=True)
+for stage in ('intake','confirm','approve','settle'):
+    script = subprocess.check_output(['node','scripts/isolated-replay.cjs',stage,'training'])
+    assert b"!=='training'" in script and b'u_wisr_' not in script and b'WISRUtil' not in script
+    subprocess.run(['node','--check'],input=script,check=True)
