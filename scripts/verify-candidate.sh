@@ -8,6 +8,7 @@ if [ "$(node -p 'process.versions.node')" != "$(cat aiux-hosted/.nvmrc)" ]; then
 fi
 node --test tests/*.test.cjs
 python3 scripts/build-candidate.py
+python3 scripts/check-isolated.py
 if [ "${1:-}" != '--reuse-build' ]; then
   (cd aiux-hosted && npm ci --no-audit --no-fund && pnpm lint && pnpm build)
 fi
