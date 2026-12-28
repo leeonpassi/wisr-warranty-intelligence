@@ -70,4 +70,9 @@ guard = """
     if (!reviewer) throw Error('Reviewer unavailable');
 """.replace('TABLES', repr(tables))
 assert all(s not in seed for s in ('deleteMultiple','sys_properties','u_wisr_'))
+seed = seed.replace('    var FORCE_RELOAD = false;','').replace(' && !FORCE_RELOAD','')
+seed = seed.replace(' Set FORCE_RELOAD = true to reload.', '')
+seed = seed.replace('Add the user running this script to all three groups so they can approve in the demo',
+                    'Assign approval to the separate synthetic reviewer.')
+seed = '\n'.join(line.rstrip() for line in seed.splitlines())+'\n'
 Path('build/W13-seed.js').write_text(seed.replace('(function () {','(function () {'+guard,1))

@@ -1,0 +1,6 @@
+{
+  "name": "wisr-1.3-isolated",
+  "data": ["isolated/package/synthetic.json", "isolated/package/W13-seed.js", "tests/repair-notes.json", "aiux-hosted/src/lux/utils/claim.js"],
+  "replay": ["scripts/isolated-replay.cjs", "tests/phase0.test.cjs", "scripts/export-demo.cjs"],
+  "required": ["isolated/package/W13.xml", "isolated/keys.ts", "isolated/prompt.txt", "isolated/evidence.js", "isolated/claim-list.js", "aiux-hosted/package-lock.json", "scripts/w13-ui.py", "scripts/w13-skill.py", "docs/W13-AIUX.md", "docs/ISOLATED.md", "docs/W13-RELEASE.md"]
+}

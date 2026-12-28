@@ -39,3 +39,14 @@ for stage in ('intake','confirm','approve','settle'):
     script = subprocess.check_output(['node','scripts/isolated-replay.cjs',stage,'training'])
     assert b"!=='training'" in script and b'u_wisr_' not in script and b'WISRUtil' not in script
     subprocess.run(['node','--check'],input=script,check=True)
+
+# Translation deletes must be constrained to their owning isolated record.
+for row in new[1:]:
+    payload = ET.fromstring(row.findtext('payload'))
+    for entry in payload.iter():
+        if 'documentkey=' in entry.get('query',''):
+            assert entry.tag == 'sys_translated_text'
+            assert entry.get('query') == 'documentkey=' + payload[0].findtext('sys_id')
+for name in ('W13.xml','W13-seed.js'):
+    assert Path('build',name).read_bytes() == Path('isolated/package',name).read_bytes(), name+' differs from release'
+subprocess.run(['node','scripts/export-demo.cjs'],check=True)
