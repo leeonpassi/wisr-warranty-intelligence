@@ -22,6 +22,8 @@ All companies, vehicles, claims and amounts are made up. There is no connection 
 | 1.3 | A newer candidate with stricter approvals. Not rolled out to an instance as the main demo. | [Implementation notes](docs/IMPLEMENTATION.md) |
 | W13 | A renamed, separate copy of 1.3 so it can be installed without touching the original. | [Release contents](docs/W13-RELEASE.md) |
 
+**To install the demo:** follow [Quick start](#quick-start) for the core package, then the [hosted guide](docs/HOSTED.md) for the 1.2 screens.
+
 **What is in each folder**
 
 | Folder | Contents |
@@ -29,7 +31,7 @@ All companies, vehicles, claims and amounts are made up. There is no connection 
 | `src/` | The business logic in readable form. Begin with `src/script-includes/WISRUtil.js`. |
 | `aiux-hosted/` | The current web screens. |
 | `aiux-app/` | The earlier web screens, kept for compatibility. |
-| `isolated/` | The W13 copy. |
+| `isolated/` | The W13 copy. Its import file is `isolated/package/W13.xml`. |
 | `update-set/` | The files you import into ServiceNow. |
 | `scripts/` | Seeding, checking, packaging and cleanup scripts. Some run inside ServiceNow and change data, so read one before running it. |
 | `tests/` | Checks that run on your own computer. |
@@ -55,7 +57,7 @@ node --test tests/*.test.cjs
 
 **1.3 implementation candidate** · [Phase-by-phase changes, gates and rehearsal](docs/IMPLEMENTATION.md) · [Scale replay](docs/SCALE.md) · [Now Assist evaluation](docs/NOW-ASSIST.md)
 
-Run `scripts/verify-candidate.sh` locally. The existing installation instructions below describe the prior 1.2 demonstration. The candidate requires separate analyst and manager identities and an isolated installation.
+Run `scripts/verify-candidate.sh` locally. The existing installation instructions below describe the 1.2 demonstration. The candidate requires separate analyst and manager identities and an isolated installation.
 
 [Phase 0 baseline, regression tests and release gates](docs/PHASE-0.md)
 
