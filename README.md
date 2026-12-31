@@ -1,5 +1,44 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
+## Start here
+
+**In one sentence:** a demo that shows how a vehicle maker could notice that many dealers are repairing the same faulty part, work out which supplier is responsible, and claim the money back.
+
+**The story, in five steps**
+
+1. Dealers file warranty claims one at a time, so nobody sees the pattern.
+2. The system counts similar failures and raises an alert when there are too many.
+3. It traces the parts to a production batch and a supplier.
+4. It applies the supplier contract to work out how much can be recovered.
+5. A manager approves, and the recovered money is tracked.
+
+All companies, vehicles, claims and amounts are made up. There is no connection to a real SAP or finance system.
+
+**To install the demo:** follow [Quick start](#quick-start) for the core package, then the [hosted guide](docs/HOSTED.md) for the 1.2 screens.
+
+**What is in each folder**
+
+| Folder | Contents |
+|---|---|
+| `src/` | The business logic in readable form. Begin with `src/script-includes/WISRUtil.js`. |
+| `aiux-hosted/` | The current web screens. |
+| `aiux-app/` | The earlier web screens, kept for compatibility. |
+| `update-set/` | The files you import into ServiceNow. |
+| `scripts/` | Seeding, checking and cleanup scripts. Some run inside ServiceNow and change data, so read one before running it. |
+| `docs/`, `site/` | Guides as Markdown and as web pages. |
+
+**Explore without a ServiceNow instance:** download the repository and open `site/index.html` in a browser.
+
+**Words used here**
+
+| Term | Meaning |
+|---|---|
+| Update set | A file that carries ServiceNow configuration from one instance to another. |
+| AIUX | ServiceNow's toolkit for building custom web screens. |
+| Now Assist | ServiceNow's generative AI features. |
+| Otto | The ServiceNow chat assistant. |
+| Instance | One ServiceNow environment. |
+
 > **Live Otto edition 1.2** — [Install and rehearse the hosted experience](docs/HOSTED.md). Use aiux-hosted for the guided conversation. The earlier aiux-app is retained for compatibility.
 
 A ServiceNow® demo and accelerator package for the **automotive and industrial manufacturing** industry.
