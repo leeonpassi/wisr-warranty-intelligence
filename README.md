@@ -1,5 +1,56 @@
 # WISR: Warranty Intelligence and Supplier Recovery
 
+## Start here
+
+**In one sentence:** a demo that shows how a vehicle maker could notice that many dealers are repairing the same faulty part, work out which supplier is responsible, and claim the money back.
+
+**The story, in five steps**
+
+1. Dealers file warranty claims one at a time, so nobody sees the pattern.
+2. The system counts similar failures and raises an alert when there are too many.
+3. It traces the parts to a production batch and a supplier.
+4. It applies the supplier contract to work out how much can be recovered.
+5. A manager approves, and the recovered money is tracked.
+
+All companies, vehicles, claims and amounts are made up. There is no connection to a real SAP or finance system.
+
+**Which version am I looking at?**
+
+| Version | What it is | Read |
+|---|---|---|
+| 1.2 | The hosted demo you present. The sections below mostly describe it. | [Hosted guide](docs/HOSTED.md) |
+| 1.3 | A newer candidate with stricter approvals. Not rolled out to an instance as the main demo. | [Implementation notes](docs/IMPLEMENTATION.md) |
+| W13 | A renamed, separate copy of 1.3 so it can be installed without touching the original. | [Release contents](docs/W13-RELEASE.md) |
+
+**What is in each folder**
+
+| Folder | Contents |
+|---|---|
+| `src/` | The business logic in readable form. Begin with `src/script-includes/WISRUtil.js`. |
+| `aiux-hosted/` | The current web screens. |
+| `aiux-app/` | The earlier web screens, kept for compatibility. |
+| `isolated/` | The W13 copy. |
+| `update-set/` | The files you import into ServiceNow. |
+| `scripts/` | Seeding, checking, packaging and cleanup scripts. Some run inside ServiceNow and change data, so read one before running it. |
+| `tests/` | Checks that run on your own computer. |
+| `docs/`, `site/` | Guides as Markdown and as web pages. |
+
+**Try it without a ServiceNow instance** (needs Node.js):
+
+```sh
+node --test tests/*.test.cjs
+```
+
+**Words used here**
+
+| Term | Meaning |
+|---|---|
+| Update set | A file that carries ServiceNow configuration from one instance to another. |
+| AIUX | ServiceNow's toolkit for building custom web screens. |
+| Now Assist | ServiceNow's generative AI features. |
+| Otto | The ServiceNow chat assistant. |
+| Instance | One ServiceNow environment. |
+
 **WISR 1.3** · [Isolated release, synthetic data and offline replay](docs/W13-RELEASE.md)
 
 **1.3 implementation candidate** · [Phase-by-phase changes, gates and rehearsal](docs/IMPLEMENTATION.md) · [Scale replay](docs/SCALE.md) · [Now Assist evaluation](docs/NOW-ASSIST.md)
